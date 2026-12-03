@@ -182,33 +182,24 @@ const DIAG=[
  {id:'d2',q:'The zone rates are on screen 2, but agents need them again on screens 4 and 6.',a:'design',why:'This is extraneous load. Agents must hold the rates in mind or go back to find them. The four-item limit split information that has to be used together.'},
  {id:'d3',q:'Every screen ends with a "Key points" box that repeats the same four items.',a:'design',why:'This is extraneous load. Reading the same content twice adds processing without adding any new relationship (redundancy).'},
  {id:'d4',q:'Parcel Pete, the animated mascot, waves on every screen.',a:'design',why:'This is extraneous load. A moving decoration competes for attention with the information agents need.'},
+ {id:'d6',q:'A different module, “Comparing carriers,” teaches agents to check two separate rate sheets, Northline’s and a competitor’s, and explain which one is cheaper.',a:'task',why:'Here, moving between two separate sources is the skill being taught, so it belongs to the task. In the pricing module, the same back-and-forth was extraneous. Whether an operation counts as extraneous depends on the learning goal.'},
  {id:'d5',q:'The practice screen asks agents to price an order and write which rule they used at each step.',a:'learn',why:'This is germane, productive effort. Explaining each step makes agents organize the rules into one procedure. It adds effort, but the effort serves the goal.'}
 ];
 const RULE_OPTS=[
- ['a','Four is too low. The module should allow seven items per screen.','Changing the number keeps the same mistake. No fixed count of items per screen measures how much a learner must hold in mind.'],
- ['b','A chunk is a unit the learner builds from prior knowledge, not an item on a screen. New agents must use all four rules together, so splitting them across screens does not reduce what they hold in mind; it only adds going back and forth.','Correct. The "about four chunks" estimate describes functional units under experimental conditions. What counts as one unit depends on what the learner already knows and on how the elements relate.'],
- ['c','The rule is fine. The agents just need to study the screens more carefully.','The rule is the problem here: it separates rules that must be used together and adds work that has nothing to do with pricing.'],
- ['d','There is no real limit; a well-designed module can show any amount of information.','Working memory is limited. The issue is not that there is no limit, but that the limit cannot be turned into a count of items per screen.']
+ ['a','Four is too low. Research on memory span supports a limit of about seven items per screen instead.','Changing the number keeps the same mistake. No fixed count of items on a screen measures how much a learner must hold in mind.'],
+ ['b','A chunk is built from prior knowledge, so counting screen items does not measure load. Splitting rules used together only adds going back.','Correct. The “about four chunks” estimate describes functional units under experimental conditions. What counts as one unit depends on what the learner already knows and on how the elements relate.'],
+ ['c','The limit is right. Agents keep making mistakes because they do not review each screen carefully enough before moving on.','The rule itself is the problem here: it separates rules that must be used together and adds work that has nothing to do with pricing.'],
+ ['d','Working memory has no fixed limit, so a well-designed module can show as much information as the topic needs.','Working memory is limited. The issue is not that there is no limit, but that the limit cannot be turned into a count of items per screen.']
 ];
 const LEARNERS={ana:{n:'Ana',c:'#2f7fb5',d:'New agent. Has never priced a parcel.'},ravi:{n:'Ravi',c:'#23845f',d:'Joins from another carrier. Priced parcels every day for three years.'}};
-const PLANS=[
- ['worked','Worked example first','One screen with the zone table next to a fully solved order, each step labeled with its rule. Then a similar order with the last steps left to finish, then one on their own.'],
- ['card','Rule card and problems','One compact card with the table and all four rules, followed by three different orders to price.'],
- ['current','Current module','One topic per screen, four items each, as it is now.']
-];
-const PLAN_FB={
- ana:{worked:['ok','Good fit. Ana does not know how the rules connect yet. A solved example shows the whole procedure in one place and removes the search for what to do first. Leaving steps to finish shifts the work to her gradually.','“Seeing the whole order solved, step by step, with the rates right there, made it click. The second one I could finish myself.”'],
-      card:['no','Risky for Ana. Without an example, she has to discover the order of the steps while learning the rules. Most of her effort goes into searching, not into understanding the procedure.','“I had all the rules, but I didn’t know where to start. Do I double before or after the weight?”'],
-      current:['no','This keeps the problem. Ana still has to hold rules from different screens in mind and go back to find them.','“I kept going back to screen 2 to find the rates. By the time I got to the discount, I had lost track.”']},
- ravi:{card:['ok','Good fit. Ravi already treats pricing as one familiar procedure. A compact card gives him the local rates and rules, and the problems make him apply them.','“The card had what was different here: the rates and the express rule. The practice orders were useful.”'],
-       worked:['no','Probably too much for Ravi. He already knows how pricing works, so a fully solved example repeats steps he does not need. Guidance that helps a beginner can slow down an experienced learner (expertise reversal).','“I didn’t need every step explained. I just needed the rates and to know that express doesn’t double the weight fee.”'],
-       current:['no','This wastes Ravi’s time and still separates the rules. He has to click through six screens to find the two details that are new to him.','“Six screens, a mascot and repeated key points, just to learn the rates. I skimmed most of it.”']}
-};
-
+const CARDS=[
+ ['c1','Zone rate table'],['c2','Express rule: doubles the zone rate only'],['c3','Weight rule: round up, $2 per kg over 5 kg'],['c4','Member rule: 10% off, applied last'],
+ ['c5','Worked example: one order priced step by step'],['c6','Practice: price two orders on your own'],['c7','Parcel Pete welcome animation'],['c8','“Key points” box repeating each screen']];
+const SLOTS=[['1','Screen 1'],['2','Screen 2'],['3','Screen 3'],['out','Leave out']];
 /* ================= State ================= */
 let S;
-function fresh(){return{step:0,page:0,seen:[0],back:0,tryAns:null,tryDone:false,diag:{},diagDone:false,rule:null,ruleDone:false,plan:{ana:null,ravi:null},planDone:false,memo:{hard:'',change:'',rule:''},sent:false}}
-const STEP_NAMES=['Email','Try the module','Diagnose','The four-item rule','Redesign','Reply'];
+function fresh(){return{step:0,page:0,seen:[0],back:0,tryAns:null,tryDone:false,place:{},placeDone:false,check:{},diag:{},diagDone:false,rule:null,ruleDone:false,plan:{ana:null,ravi:null},planDone:false,memo:{hard:'',change:'',rule:''},sent:false}}
+const STEP_NAMES=['Email','Try the module','Diagnose','The four-item rule','Reorganize','Reply'];
 
 /* ================= Screen ================= */
 const scr=$('screen');
@@ -238,40 +229,57 @@ function tryView(){let fb='';if(S.tryDone){let o=TRY_OPTS.find(x=>x[0]===S.tryAn
 function diagView(){let rows=DIAG.map((d,i)=>{let v=S.diag[d.id],cls=S.diagDone?(v===d.a?'ok':'no'):'';
     return `<div class="item ${cls}"><div class="q">${i+1}. ${esc(d.q)}</div><div class="seg" role="group" aria-label="Source of difficulty ${i+1}">${CATS.map(c=>`<button data-a="diag" data-id="${d.id}" data-v="${c[0]}" aria-pressed="${v===c[0]}" ${S.diagDone?'disabled':''}>${c[1]} <small>(${c[2]})</small></button>`).join('')}</div>${S.diagDone?`<div class="why">${v===d.a?'':'<b>Not quite.</b> '}${esc(d.why)}</div>`:''}</div>`}).join('');
   let all=DIAG.every(d=>S.diag[d.id]);
-  return `<div class="k">Step 2</div><div class="h">Where does the difficulty come from?</div><p>For each feature of the module, decide whether it belongs to the pricing task itself, was added by the design, or is effort that helps agents learn.</p>${rows}
-   ${S.diagDone?`<div class="fb info">Only the design-added load can be removed without losing content. The difficulty of combining the rules has to stay, and the explaining task is worth keeping.</div><div class="row"><button class="btn pri" data-a="go3">Continue</button></div>`:`<div class="row"><button class="btn pri" data-a="diagCheck" ${all?'':'disabled'}>Check my diagnosis</button>${all?'':'<span class="small">Classify all five features first.</span>'}</div>`}`}
+  return `<div class="k">Step 2</div><div class="h">Where does the difficulty come from?</div><p>For each feature, decide whether it belongs to the task itself, was added by the design, or is effort that helps agents learn. Think about what each module is trying to teach.</p>${rows}
+   ${S.diagDone?`<div class="fb info">Only the design-added load can be removed without losing content. The difficulty of combining the rules has to stay, and the explaining task is worth keeping. Item 5 shows that the same operation can change category when the goal changes.</div><div class="row"><button class="btn pri" data-a="go3">Continue</button></div>`:`<div class="row"><button class="btn pri" data-a="diagCheck" ${all?'':'disabled'}>Check my diagnosis</button>${all?'':'<span class="small">Classify all six features first.</span>'}</div>`}`}
 function ruleView(){let fb='';if(S.ruleDone){let o=RULE_OPTS.find(x=>x[0]===S.rule);fb=`<div class="fb ${S.rule==='b'?'ok':'no'}">${esc(o[2])}</div>${S.rule==='b'?'':`<div class="fb ok"><b>The best answer:</b> ${esc(RULE_OPTS[1][1])}</div>`}<div class="row"><button class="btn pri" data-a="go4">Continue: redesign</button></div>`}
   return `<div class="k">Step 3</div><div class="h">Dana’s team says: “Working memory holds about four chunks, so four items per screen.” What is the main problem with this rule?</div>
    <fieldset style="border:0;padding:0;margin:0"><legend class="sr">Choose one answer</legend>${RULE_OPTS.map(o=>`<label class="opt card" style="margin-bottom:6px"><input type="radio" name="rule" value="${o[0]}" ${S.rule===o[0]?'checked':''} ${S.ruleDone?'disabled':''}> ${esc(o[1])}</label>`).join('')}</fieldset>
    ${fb}${S.ruleDone?'':`<div class="row"><button class="btn pri" data-a="ruleCheck" ${S.rule?'':'disabled'}>Check</button></div>`}`}
-function planView(){let col=k=>{let L=LEARNERS[k],v=S.plan[k],f=S.planDone&&v?PLAN_FB[k][v]:null;
-    return `<div class="card"><div class="persona"><span class="avatar" style="background:${L.c}" aria-hidden="true">${L.n[0]}</span><div><b style="color:var(--title)">${L.n}</b><div class="small">${esc(L.d)}</div></div></div>
-     <div class="plans" role="group" aria-label="Plan for ${L.n}">${PLANS.map(p=>`<button class="plan" data-a="plan" data-k="${k}" data-v="${p[0]}" aria-pressed="${v===p[0]}" ${S.planDone?'disabled':''}><span><b>${esc(p[1])}.</b> ${esc(p[2])}</span></button>`).join('')}</div>
-     ${f?`<div class="fb ${f[0]}">${esc(f[1])}</div><div class="quote">${L.n}: ${esc(f[2])}</div>`:''}</div>`};
-  let ready=S.plan.ana&&S.plan.ravi;
-  let preview=S.planDone?`<div class="k" style="margin-top:14px">Redesigned screen for new agents</div><div class="after"><div class="t">Worked example: Zone C, 7.2 kg, express, member</div><div class="wk"><table aria-label="Zone rates"><tr><th>Zone</th><th>Rate</th></tr><tr><td>A</td><td>$6</td></tr><tr><td>B</td><td>$8</td></tr><tr><td>C</td><td>$11</td></tr><tr><td>D</td><td>$15</td></tr></table>
-     <ol><li>Zone C rate: $11 <span>— zone table</span></li><li>Express: $11 × 2 = $22 <span>— express doubles the zone rate only</span></li><li>Weight: 7.2 kg → 8 kg, 3 extra kg × $2 = $6 <span>— round up, then surcharge</span></li><li>Subtotal: $22 + $6 = $28</li><li>Member: $28 − 10% = $25.20 <span>— discount always last</span></li></ol></div>
-     <p class="small" style="margin:8px 0 0">The table sits next to the steps, there is no mascot or repeated key points, and the rules appear in the order agents use them. The next order leaves steps 3 to 5 for the agent to finish.</p></div>`:'';
-  return `<div class="k">Step 4</div><div class="h">The same module will train two agents. Choose one plan for each.</div>
-   <div class="two">${col('ana')}${col('ravi')}</div>
-   ${S.planDone?`${preview}<div class="row"><button class="btn pri" data-a="go5">Continue: reply to Dana</button></div>`:`<div class="row"><button class="btn pri" data-a="planCheck" ${ready?'':'disabled'}>See how it works for them</button></div>`}`}
+function placeFeedback(){let P=S.place,out=[],ok=true,rules=['c2','c3','c4'];
+  if(P.c1==='out'||rules.some(r=>P[r]==='out')){ok=false;out.push(['no','You left out a rule or the rate table. Agents need all of them to price an order; removing them removes content, not just load.'])}
+  else{let apart=rules.filter(r=>P[r]!==P.c1);
+    if(apart.length){ok=false;out.push(['no',`${apart.length===3?'None':'Some'} of the rules ${apart.length===3?'are':'are not'} on the same screen as the rate table. Agents use the table together with every rule, so separating them brings back the going back and forth you experienced in step 1.`])}
+    else out.push(['ok','The table and the three rules are together. Agents use them as one procedure, so they now read them as one unit, even though that screen has more than four items.'])}
+  if(P.c5==='out'||P.c6==='out'){ok=false;out.push(['no','The worked example and the practice both help agents build the procedure. Leaving one out removes productive effort or the support new agents need to start.'])}
+  else if(+P.c5>+P.c6){ok=false;out.push(['no','The practice comes before the worked example. New agents would have to discover the order of the steps before seeing it once.'])}
+  else out.push(['ok','The worked example comes before the practice, so agents first see the whole procedure and then carry it out themselves.'])
+  let kept=['c7','c8'].filter(c=>P[c]!=='out');
+  if(kept.length){ok=false;out.push(['no',`You kept ${kept.length===2?'Parcel Pete and the repeated key points':kept[0]==='c7'?'Parcel Pete':'the repeated key points'}. ${kept.length===2?'They add':'It adds'} processing without adding content; ${kept.length===2?'both':'it'} can be left out.`])}
+  else out.push(['ok','Parcel Pete and the repeated key points are gone: that is extraneous load removed without losing content.'])
+  let used=new Set(Object.values(P).filter(v=>v!=='out')).size;
+  out.push(['info',`Your module now has ${used} screen${used===1?'':'s'}. Dividing content into screens is segmentation; it helps only when each segment keeps together what must be used together. A chunk is something the agent builds in memory once the rules work as one procedure.`]);
+  return {ok,out}}
+function planView(){let P=S.place,all=CARDS.every(c=>P[c[0]]);
+  let rows=CARDS.map(([id,t])=>`<div class="item" style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><div class="q" style="flex:1;min-width:200px;margin:0">${esc(t)}</div><div class="seg" role="group" aria-label="Where does “${esc(t)}” go?">${SLOTS.map(([v,l])=>`<button data-a="place" data-id="${id}" data-v="${v}" aria-pressed="${P[id]===v}" ${S.placeDone?'disabled':''}>${l}</button>`).join('')}</div></div>`).join('');
+  let fb='';if(S.placeDone){let r=placeFeedback();
+    fb=r.out.map(([k,t])=>`<div class="fb ${k}">${esc(t)}</div>`).join('')+`<div class="card" style="margin-top:8px"><div class="persona"><span class="avatar" style="background:#2f7fb5" aria-hidden="true">A</span><div><b style="color:var(--title)">Ana</b> <span class="small">new agent</span></div></div><div class="quote">${r.out[0][0]==='ok'?'“With the rates right next to the rules, I could follow the example without flipping back. The second order I did myself.”':'“I still had to go back to find the rates while working out the express price.”'}</div>
+     <div class="persona" style="margin-top:8px"><span class="avatar" style="background:#23845f" aria-hidden="true">R</span><div><b style="color:var(--title)">Ravi</b> <span class="small">priced parcels for three years at another carrier</span></div></div><div class="quote">“For me the screen with the table and the rules was enough. I could have skipped the worked example and gone straight to practice.”</div></div>`+
+     (r.ok?'':`<div class="row"><button class="btn" data-a="placeRetry">Change my arrangement</button></div>`)+
+     `<div class="k" style="margin-top:14px">One possible redesign</div><div class="after"><div class="t">Screen 1 · Pricing an order: rates and rules, with a worked example</div><div class="wk"><table aria-label="Zone rates"><tr><th>Zone</th><th>Rate</th></tr><tr><td>A</td><td>$6</td></tr><tr><td>B</td><td>$8</td></tr><tr><td>C</td><td>$11</td></tr><tr><td>D</td><td>$15</td></tr></table>
+     <ol><li>Zone C rate: $11 <span>— zone table</span></li><li>Express: $11 × 2 = $22 <span>— doubles the zone rate only</span></li><li>Weight: 7.2 kg → 8 kg, 3 extra kg × $2 = $6 <span>— round up, then surcharge</span></li><li>Subtotal: $22 + $6 = $28</li><li>Member: $28 − 10% = $25.20 <span>— discount always last</span></li></ol></div>
+     <p class="small" style="margin:8px 0 0">Screen 2 · Two practice orders, with the table still visible. No mascot, no repeated key points.</p></div>
+     <div class="row"><button class="btn pri" data-a="go5">Continue: reply to Dana</button></div>`}
+  return `<div class="k">Step 4</div><div class="h">Reorganize the module.</div><p>Place each piece of content on a screen, or leave it out. You can use one, two or three screens, and a screen can hold any number of pieces.</p>${rows}
+   ${S.placeDone?fb:`<div class="row"><button class="btn pri" data-a="placeCheck" ${all?'':'disabled'}>Check my module</button>${all?'':'<span class="small">Place all eight pieces first.</span>'}</div>`}`}
 function replyView(){let m=S.memo,ok=m.hard.trim().length>10&&m.change.trim().length>10;
   return `<div class="k">Step 5</div><div class="h">Reply to Dana.</div><div class="mail" style="max-width:none"><div class="mh"><b>To:</b> Dana Ruiz<br><b>Subject:</b> Re: Can you review our pricing module?</div><div class="mb">
    <label for="mHard"><b>What makes the module hard</b> <span class="small">(what belongs to the task, and what the design added)</span></label><textarea id="mHard" data-m="hard">${esc(m.hard)}</textarea>
-   <label for="mChange" style="display:block;margin-top:8px"><b>What I would change</b> <span class="small">(and for which agents)</span></label><textarea id="mChange" data-m="change">${esc(m.change)}</textarea>
+   <label for="mChange" style="display:block;margin-top:8px"><b>What I would change</b> <span class="small">(how to organize the screens, and why)</span></label><textarea id="mChange" data-m="change">${esc(m.change)}</textarea>
    <label for="mRule" style="display:block;margin-top:8px"><b>About the four-item rule</b> <span class="small">(optional)</span></label><textarea id="mRule" data-m="rule">${esc(m.rule)}</textarea></div></div>
+   <fieldset class="card" style="margin-top:10px"><legend class="small" style="padding:0 4px">Before you send, check your reply</legend>${[['task','I said which difficulty belongs to the pricing task itself.'],['design','I named what the design added and can be removed.'],['count','I explained why counting items on a screen does not measure load.']].map(([k,t])=>`<label class="opt"><input type="checkbox" data-a="chk" data-k="${k}" ${S.check[k]?'checked':''}> ${t}</label>`).join('')}</fieldset>
    <div class="row"><button class="btn pri" data-a="send" ${ok?'':'disabled'} id="sendBtn">Send reply</button><span class="small">Write at least the first two parts.</span></div>`}
-function doneView(){return `<div class="two"><div><div class="mail"><div class="mh"><b>From:</b> Dana Ruiz<br><b>Subject:</b> Re: Re: Can you review our pricing module?</div><div class="mb"><p>Thank you! We will drop the four-item rule, keep the rates next to the steps, and build two paths: a worked example for new agents and a rule card with practice orders for experienced ones.</p><p>Dana</p></div></div>
+function doneView(){return `<div class="two"><div><div class="mail"><div class="mh"><b>From:</b> Dana Ruiz<br><b>Subject:</b> Re: Re: Can you review our pricing module?</div><div class="mb"><p>Thank you! We will drop the four-item rule, keep the rates on the same screen as the rules, put a worked example before the practice, and remove the mascot and the repeated key points. Experienced agents will be able to skip the example.</p><p>Dana</p></div></div>
    <div class="row"><button class="btn" data-a="copy">Copy my reply</button><button class="btn" data-a="dl">Download my reply (.txt)</button><button class="btn" data-a="restart">Start again</button></div><div id="copyMsg" class="small" role="status"></div></div>
-   <div class="card"><div class="k">What this case shows</div><ul style="margin:6px 0 0;padding-left:20px"><li>Combining the four pricing rules is difficult because the rules interact. That is intrinsic load: the design can sequence and support it, but not delete it.</li><li>Going back to earlier screens, repeated key points and an animated mascot were added by the design. That extraneous load can be removed without losing content.</li><li>A chunk depends on what the learner already knows, so counting items on a screen does not measure load. The same content needed a worked example for Ana and a compact rule card for Ravi.</li></ul>
+   <div class="card"><div class="k">What this case shows</div><ul style="margin:6px 0 0;padding-left:20px"><li>Combining the four pricing rules is difficult because the rules interact. That is intrinsic load: the design can sequence and support it, but not delete it.</li><li>Going back to earlier screens, repeated key points and an animated mascot were added by the design. That extraneous load can be removed without losing content.</li><li>Dividing content into screens is segmentation, not chunking. Segments help when they keep together what must be used together; a chunk forms in the learner’s memory as the rules become one procedure. That is why counting items on a screen does not measure load.</li></ul>
    <p class="small" style="margin-top:10px">Credits: room model “workroom/study/room” by MrdT, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adapted for this activity.</p></div></div>`}
-function memoText(){let m=S.memo;return `Re: Can you review our pricing module?\n\nWhat makes the module hard:\n${m.hard}\n\nWhat I would change:\n${m.change}\n\nAbout the four-item rule:\n${m.rule||'—'}\n`}
+function memoText(){let m=S.memo;return `Re: Can you review our pricing module?\n\nWhat makes the module hard:\n${m.hard}\n\nWhat I would change:\n${m.change}\n\nAbout the four-item rule:\n${m.rule||'—'}\n\nMy module: ${CARDS.map(c=>`${c[1]}: ${S.place[c[0]]==='out'?'left out':'screen '+(S.place[c[0]]||'?')}`).join('; ')}\n`}
 
 function bind(){
   scr.querySelectorAll('input[name=try]').forEach(e=>e.onchange=()=>{S.tryAns=e.value;render()});
   scr.querySelectorAll('input[name=rule]').forEach(e=>e.onchange=()=>{S.rule=e.value;render()});
   scr.querySelectorAll('[data-m]').forEach(t=>t.oninput=()=>{S.memo[t.dataset.m]=t.value;let ok=S.memo.hard.trim().length>10&&S.memo.change.trim().length>10;$('sendBtn').disabled=!ok})}
-scr.addEventListener('click',e=>{let sb=e.target.closest('[data-sys]');if(sb){let k=sb.dataset.sys;if(k==='room')setEnlarged(false);else if(k==='fs')toggleFS();else if(k==='restart'){if(S.step===0||confirm('Start the case again? Your answers will be cleared.'))restart()}return}
+scr.addEventListener('change',e=>{let c=e.target.closest('input[data-a=chk]');if(c)S.check[c.dataset.k]=c.checked});
+scr.addEventListener('click',e=>{if(e.target.matches('input[data-a=chk]'))return;let sb=e.target.closest('[data-sys]');if(sb){let k=sb.dataset.sys;if(k==='room')setEnlarged(false);else if(k==='fs')toggleFS();else if(k==='restart'){if(S.step===0||confirm('Start the case again? Your answers will be cleared.'))restart()}return}
   let b=e.target.closest('[data-a]');if(!b||b.disabled)return;let a=b.dataset.a;
   switch(a){
    case 'go1':S.step=1;setEnlarged(true);say('The module is open. Screen 1 of 6.');break;
@@ -284,8 +292,10 @@ scr.addEventListener('click',e=>{let sb=e.target.closest('[data-sys]');if(sb){le
    case 'go3':S.step=3;break;
    case 'ruleCheck':S.ruleDone=true;break;
    case 'go4':S.step=4;break;
-   case 'plan':S.plan[b.dataset.k]=b.dataset.v;break;
-   case 'planCheck':S.planDone=true;say('Ana and Ravi react to the plans you chose.');break;
+   case 'place':S.place[b.dataset.id]=b.dataset.v;break;
+   case 'placeCheck':S.placeDone=true;say('Feedback on your module is shown below.');break;
+   case 'placeRetry':S.placeDone=false;break;
+   case 'chk':S.check[b.dataset.k]=b.checked;return;
    case 'go5':S.step=5;break;
    case 'send':S.sent=true;S.step=6;say('Reply sent. Dana answered.');break;
    case 'copy':(navigator.clipboard?navigator.clipboard.writeText(memoText()):Promise.reject()).then(()=>{$('copyMsg').textContent='Copied.'}).catch(()=>{$('copyMsg').textContent='Copy was blocked. Use the download instead.'});return;
