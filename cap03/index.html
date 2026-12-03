@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Four-Item Rule | EDU 500 Chapter 3</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js"></script>
+<style>
+html,body{margin:0;padding:0;background:transparent;font-family:"DM Sans",Arial,sans-serif}
+#lab{--gold:#cfaa65;--label:#206582;--title:#092f49;--text:#33444f;--muted:#5f7280;--line:#d9e6ea;--line2:#cbdce1;--tile:#eef4f5;--primary:#104f6d;--primary-h:#0b3d55;--ok-bg:#ecf8f3;--ok-line:#b7dfcb;--no-bg:#fcf0ee;--no-line:#efc9c2;--info-bg:#fbf5e6;--info-line:#ead6a5;
+  container-type:inline-size;color:var(--text);background:#fff;border:1px solid #d8e6ea;border-top:4px solid var(--gold);border-radius:16px;padding:clamp(18px,3vw,34px) clamp(16px,3vw,38px);margin:8px 0 28px;line-height:1.55;box-sizing:border-box}
+#lab *,#lab *:before,#lab *:after{box-sizing:border-box}
+#lab [hidden]{display:none!important}
+#lab button,#lab input,#lab textarea{font:inherit}
+#lab .tryg>div:first-child{order:2}
+#lab .seg button:disabled[aria-pressed=true],#lab .plan:disabled[aria-pressed=true]{opacity:1}
+#lab button{cursor:pointer}
+#lab button:disabled{opacity:.45;cursor:not-allowed}
+#lab button:focus-visible,#lab input:focus-visible,#lab textarea:focus-visible{outline:3px solid #c19a50;outline-offset:2px}
+#lab .head{max-width:80ch;margin-bottom:18px}
+#lab .kicker{display:block;font-size:.78rem;font-weight:700;letter-spacing:.09em;color:var(--label);margin-bottom:8px}
+#lab h3{font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.4rem,2.6vw,1.9rem);line-height:1.2;margin:0 0 8px;color:var(--title)}
+#lab .head p{margin:0;font-size:.98rem}
+#lab .note{font-size:.84rem!important;color:var(--muted);margin-top:6px!important}
+/* Stage */
+#lab .stage{position:relative;height:640px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(#eef3f6,#dfe7ec);overflow:hidden}
+#lab .stage.fs{height:100vh!important;border-radius:0;border:0}
+#lab .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#lab .tools{position:absolute;top:10px;right:10px;z-index:8;display:flex;gap:6px}
+#lab .tools button{font-size:.78rem;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:6px 13px}
+#lab .tools button[aria-pressed=true]{background:var(--primary);color:#fff;border-color:var(--primary)}
+#lab .tools button:hover{border-color:var(--primary);background:var(--tile)}
+#lab .loading{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:#eef3f6;color:var(--title);text-align:center}
+#lab .loading progress{width:220px;margin-top:8px}
+#lab .glue{position:absolute;left:0;top:0;transform-origin:0 0;z-index:4;overflow:hidden}
+#lab .glue.off{display:none}
+#lab .glue.enlarged{transform:none!important;width:100%;height:100%;padding-top:50px;background:#e9eff2;z-index:7}
+#lab .stage.flat{height:auto;padding:12px}
+#lab .stage.flat .glue{position:relative;transform:none!important;display:block}
+#lab .stage.flat .tools{display:none}
+/* Computer screen */
+#lab .screen{width:840px;height:444px;background:#f7f9fa;font-size:16px;line-height:1.45;display:flex;flex-direction:column}
+#lab .glue.enlarged .screen,#lab .stage.flat .screen{width:100%;height:100%}
+#lab .stage.flat .screen{height:auto;min-height:520px}
+#lab .osbar{display:flex;align-items:center;gap:10px;background:#0f2c40;color:#d6e6ef;font-size:12px;padding:4px 10px;flex:none}
+#lab .taskbar{flex:none;display:flex;gap:6px;align-items:center;background:#e4ecf0;border-top:1px solid var(--line2);padding:4px 8px;font-size:12px;min-height:30px}
+#lab .area{flex:1;overflow:auto;padding:14px 18px}
+#lab .osbar b{color:#fff}
+#lab .osbar .sp{flex:1}
+#lab .steps{display:flex;gap:4px}
+#lab .steps i{width:22px;height:5px;border-radius:3px;background:#ffffff33;display:block}
+#lab .steps i.on{background:var(--gold)}
+#lab .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--label)}
+#lab .h{font-family:Georgia,serif;font-size:21px;line-height:1.25;color:var(--title);margin:3px 0 8px}
+#lab p{margin:0 0 9px}
+#lab .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+#lab .btn{font-weight:700;font-size:14.5px;border-radius:8px;padding:8px 16px;border:1px solid var(--line2);background:#fff;color:var(--title)}
+#lab .btn:hover:not(:disabled){border-color:var(--primary);background:var(--tile)}
+#lab .btn.pri{background:var(--primary);border-color:var(--primary);color:#fff}
+#lab .btn.pri:hover:not(:disabled){background:var(--primary-h)}
+#lab .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+#lab .fb{border-radius:9px;padding:9px 12px;margin:8px 0;border:1px solid var(--line)}
+#lab .fb.ok{background:var(--ok-bg);border-color:var(--ok-line)}
+#lab .fb.no{background:var(--no-bg);border-color:var(--no-line)}
+#lab .fb.info{background:var(--info-bg);border-color:var(--info-line)}
+#lab .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+#lab .small{font-size:13px;color:var(--muted)}
+#lab label.opt{display:flex;gap:8px;align-items:flex-start;padding:4px 0}
+/* Email */
+#lab .mail{background:#fff;border:1px solid var(--line);border-radius:10px;max-width:640px}
+#lab .mail .mh{padding:10px 14px;border-bottom:1px solid var(--line);font-size:13.5px}
+#lab .mail .mh b{color:var(--title)}
+#lab .mail .mb{padding:12px 14px}
+/* Module viewer (the team's module) */
+#lab .mod{background:#fff;border:2px solid #f2a33a;border-radius:10px;overflow:hidden}
+#lab .mod .mt{display:flex;align-items:center;gap:8px;background:#fff4e2;padding:6px 10px;font-size:13px;font-weight:700;color:#7a4b10}
+#lab .mod .mt span{flex:1}
+#lab .mod .mc{padding:12px 14px;position:relative;min-height:236px}
+#lab .mod h5{margin:0 0 8px;font-size:17px;color:#7a4b10}
+#lab .mod ul{margin:0 0 10px;padding-left:20px}
+#lab .mod table{border-collapse:collapse;margin:4px 0 10px;font-size:14.5px}
+#lab .mod td,#lab .mod th{border:1px solid #e9cfa6;padding:4px 12px}
+#lab .kp{background:#fff8ea;border:1px dashed #e9cfa6;border-radius:8px;padding:6px 10px;font-size:13px;margin-top:6px}
+#lab .kp b{color:#7a4b10}
+#lab .pete{position:absolute;right:10px;top:8px;width:58px;height:58px;animation:wave 1.1s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes wave{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
+#lab .mod .nav{display:flex;align-items:center;gap:8px;padding:8px 10px;border-top:1px solid #f3dcb4;background:#fffaf2}
+#lab .mod .nav .dots{flex:1;display:flex;gap:5px;justify-content:center}
+#lab .mod .nav .dots i{width:9px;height:9px;border-radius:50%;background:#efd3a3}
+#lab .mod .nav .dots i.on{background:#e08a14}
+/* Diagnose */
+#lab .item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+#lab .item .q{font-weight:600;color:var(--title);margin-bottom:6px}
+#lab .seg{display:flex;flex-wrap:wrap;gap:6px}
+#lab .seg button{font-size:13.5px;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:5px 12px}
+#lab .seg button[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:#fff}
+#lab .seg button small{font-weight:400;opacity:.8}
+#lab .item.ok{border-color:var(--ok-line);background:var(--ok-bg)}
+#lab .item.no{border-color:var(--no-line);background:var(--no-bg)}
+#lab .item .why{margin-top:6px;font-size:14px}
+/* Plans */
+#lab .plans{display:grid;gap:6px}
+#lab .plan{display:flex;gap:8px;align-items:flex-start;text-align:left;font-size:14px;background:#fff;border:1px solid var(--line2);border-radius:10px;padding:8px 10px;color:var(--text)}
+#lab .plan[aria-pressed=true]{border-color:var(--primary);box-shadow:0 0 0 2px #104f6d33;background:#f3f8fa}
+#lab .plan b{color:var(--title)}
+#lab .persona{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+#lab .avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none}
+#lab .quote{font-style:italic;border-left:3px solid var(--gold);padding:2px 0 2px 10px;margin:6px 0}
+/* Redesigned screen preview */
+#lab .after{background:#fff;border:2px solid #2f7fb5;border-radius:10px;padding:10px 12px;font-size:14px}
+#lab .after .t{font-weight:700;color:var(--title);margin-bottom:6px}
+#lab .after .wk{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+#lab .after table{border-collapse:collapse;font-size:13.5px}
+#lab .after td,#lab .after th{border:1px solid #cfe0ea;padding:3px 9px}
+#lab .after ol{margin:0;padding-left:20px}
+#lab .after li span{color:var(--muted);font-size:12.5px}
+#lab textarea{width:100%;min-height:62px;border:1px solid var(--line2);border-radius:8px;padding:8px;font-size:14.5px;resize:vertical}
+#lab .alt{margin-top:12px;font-size:.88rem}
+#lab .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@container (max-width:760px){
+  #lab .stage{height:clamp(520px,150cqw,760px)}
+  #lab .two{grid-template-columns:1fr}
+  #lab .tryg>div:first-child{order:0}
+  #lab .steps{display:none}
+  #lab .tools{gap:4px}
+  #lab .tools button{font-size:.72rem;padding:5px 9px}
+  #lab .after .wk{grid-template-columns:1fr}
+  #lab .area{padding:12px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  #lab .stage{height:calc(100svh - 24px)}
+  #lab .glue.enlarged{padding-top:38px}
+  #lab .tools button{font-size:.7rem;padding:4px 9px}
+}
+@media (prefers-reduced-motion:reduce){#lab .pete{animation:none}}
+#lab.still .pete{animation:none}
+</style>
+</head>
+<body>
+<section id="lab">
+<div class="head">
+  <span class="kicker">Interactive 3D Lab · Chapter 3</span>
+  <h3>Case study: The Four-Item Rule</h3>
+  <p>A design team limited every screen of a training module to four items because "working memory holds about four chunks." Review their module and advise them.</p>
+  <p class="note">About 10 minutes. No time limit. Nothing is submitted.</p>
+</div>
+<div class="stage" id="stage">
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div class="glue off" id="wrap"><div class="screen" id="screen" role="region" aria-label="Computer screen"></div></div>
+  <div class="tools"><button type="button" id="viewBtn" aria-pressed="false">Enlarge screen</button><button type="button" id="restartBtn">Restart</button><button type="button" id="fsBtn">Full screen</button></div>
+  <div class="loading" id="loading"><div><b>Preparing the room…</b><br><progress id="prog" max="100" value="0"></progress></div></div>
+</div>
+<div id="live" class="sr" aria-live="polite"></div>
+</section>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say=t=>{$('live').textContent=t};
+const REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= Content ================= */
+const PETE=`<svg class="pete" viewBox="0 0 60 60" aria-label="Animated mascot Parcel Pete waving"><rect x="12" y="20" width="36" height="30" rx="4" fill="#e7a24a"/><path d="M12 28h36" stroke="#b9742a" stroke-width="2"/><circle cx="24" cy="36" r="3" fill="#3b2a14"/><circle cx="36" cy="36" r="3" fill="#3b2a14"/><path d="M24 43q6 5 12 0" stroke="#3b2a14" stroke-width="2" fill="none"/><path d="M48 30l9-14" stroke="#e7a24a" stroke-width="5" stroke-linecap="round"/><circle cx="57" cy="14" r="4" fill="#e7a24a"/><text x="30" y="14" font-size="9" text-anchor="middle" fill="#7a4b10" font-family="Arial" font-weight="700">Hi!</text></svg>`;
+const MODULE=[
+ {t:'Welcome to pricing',items:['Northline delivers to four zones.','Prices depend on the zone.','Heavy parcels cost more.','Members get a discount.']},
+ {t:'Zone rates',table:true,items:['Zone A: $6','Zone B: $8','Zone C: $11','Zone D: $15']},
+ {t:'Weight',items:['Up to 5 kg: no surcharge.','Over 5 kg: add $2 for each extra kg.','Round the weight up to the next whole kg.','Weigh the parcel with its packaging.']},
+ {t:'Express delivery',items:['Express doubles the zone rate.','The weight surcharge is not doubled.','Express is available in zones A–C.','Express orders ship the same day.']},
+ {t:'Member discount',items:['Members get 10% off.','The discount applies to the final total.','Always apply it last.','Members show a blue card.']},
+ {t:'Practice',practice:true,items:['Price this order: Zone C, 7.2 kg, express, member.','Then write which rule you used at each step.']}
+];
+const TRY_OPTS=[
+ ['a','$25.20','ok','Correct. Zone C is $11, doubled for express: $22. 7.2 kg rounds up to 8 kg, so 3 extra kg × $2 = $6. Total $28, minus 10% = $25.20.'],
+ ['b','$30.60','surcharge','Close. You doubled the weight surcharge too. Express doubles only the zone rate: $22 + $6 = $28, then 10% off = $25.20.'],
+ ['c','$23.76','round','Close. The weight has to be rounded up to 8 kg first, so the surcharge is 3 × $2 = $6, not $4.40. The correct total is $25.20.'],
+ ['d','$28.00','discount','Close. The member discount is still missing. It is applied last: $28 − 10% = $25.20.']
+];
+const CATS=[['task','Part of the task','intrinsic'],['design','Added by the design','extraneous'],['learn','Effort that builds learning','germane']];
+const DIAG=[
+ {id:'d1',q:'To price one order, an agent must combine the zone rate, the weight rule, the express rule and the discount, in the right order.',a:'task',why:'This is intrinsic load. The rules interact: the result of one step changes the next. You cannot remove this without changing the job itself, but you can sequence it and support it.'},
+ {id:'d2',q:'The zone rates are on screen 2, but agents need them again on screens 4 and 6.',a:'design',why:'This is extraneous load. Agents must hold the rates in mind or go back to find them. The four-item limit split information that has to be used together.'},
+ {id:'d3',q:'Every screen ends with a "Key points" box that repeats the same four items.',a:'design',why:'This is extraneous load. Reading the same content twice adds processing without adding any new relationship (redundancy).'},
+ {id:'d4',q:'Parcel Pete, the animated mascot, waves on every screen.',a:'design',why:'This is extraneous load. A moving decoration competes for attention with the information agents need.'},
+ {id:'d5',q:'The practice screen asks agents to price an order and write which rule they used at each step.',a:'learn',why:'This is germane, productive effort. Explaining each step makes agents organize the rules into one procedure. It adds effort, but the effort serves the goal.'}
+];
+const RULE_OPTS=[
+ ['a','Four is too low. The module should allow seven items per screen.','Changing the number keeps the same mistake. No fixed count of items per screen measures how much a learner must hold in mind.'],
+ ['b','A chunk is a unit the learner builds from prior knowledge, not an item on a screen. New agents must use all four rules together, so splitting them across screens does not reduce what they hold in mind; it only adds going back and forth.','Correct. The "about four chunks" estimate describes functional units under experimental conditions. What counts as one unit depends on what the learner already knows and on how the elements relate.'],
+ ['c','The rule is fine. The agents just need to study the screens more carefully.','The rule is the problem here: it separates rules that must be used together and adds work that has nothing to do with pricing.'],
+ ['d','There is no real limit; a well-designed module can show any amount of information.','Working memory is limited. The issue is not that there is no limit, but that the limit cannot be turned into a count of items per screen.']
+];
+const LEARNERS={ana:{n:'Ana',c:'#2f7fb5',d:'New agent. Has never priced a parcel.'},ravi:{n:'Ravi',c:'#23845f',d:'Joins from another carrier. Priced parcels every day for three years.'}};
+const PLANS=[
+ ['worked','Worked example first','One screen with the zone table next to a fully solved order, each step labeled with its rule. Then a similar order with the last steps left to finish, then one on their own.'],
+ ['card','Rule card and problems','One compact card with the table and all four rules, followed by three different orders to price.'],
+ ['current','Current module','One topic per screen, four items each, as it is now.']
+];
+const PLAN_FB={
+ ana:{worked:['ok','Good fit. Ana does not know how the rules connect yet. A solved example shows the whole procedure in one place and removes the search for what to do first. Leaving steps to finish shifts the work to her gradually.','“Seeing the whole order solved, step by step, with the rates right there, made it click. The second one I could finish myself.”'],
+      card:['no','Risky for Ana. Without an example, she has to discover the order of the steps while learning the rules. Most of her effort goes into searching, not into understanding the procedure.','“I had all the rules, but I didn’t know where to start. Do I double before or after the weight?”'],
+      current:['no','This keeps the problem. Ana still has to hold rules from different screens in mind and go back to find them.','“I kept going back to screen 2 to find the rates. By the time I got to the discount, I had lost track.”']},
+ ravi:{card:['ok','Good fit. Ravi already treats pricing as one familiar procedure. A compact card gives him the local rates and rules, and the problems make him apply them.','“The card had what was different here: the rates and the express rule. The practice orders were useful.”'],
+       worked:['no','Probably too much for Ravi. He already knows how pricing works, so a fully solved example repeats steps he does not need. Guidance that helps a beginner can slow down an experienced learner (expertise reversal).','“I didn’t need every step explained. I just needed the rates and to know that express doesn’t double the weight fee.”'],
+       current:['no','This wastes Ravi’s time and still separates the rules. He has to click through six screens to find the two details that are new to him.','“Six screens, a mascot and repeated key points, just to learn the rates. I skimmed most of it.”']}
+};
+
+/* ================= State ================= */
+let S;
+function fresh(){return{step:0,page:0,seen:[0],back:0,tryAns:null,tryDone:false,diag:{},diagDone:false,rule:null,ruleDone:false,plan:{ana:null,ravi:null},planDone:false,memo:{hard:'',change:'',rule:''},sent:false}}
+const STEP_NAMES=['Email','Try the module','Diagnose','The four-item rule','Redesign','Reply'];
+
+/* ================= Screen ================= */
+const scr=$('screen');
+function render(){
+  let st=S.step,dots=STEP_NAMES.map((_,i)=>`<i class="${i<=st?'on':''}"></i>`).join('');
+  let body={0:emailView,1:tryView,2:diagView,3:ruleView,4:planView,5:replyView,6:doneView}[st]();
+  let keep=$('area')?$('area').scrollTop:0,same=S._last===st;S._last=st;
+  let apps=['Mail'].concat(st>=1?['Northline Academy']:[]).concat(st>=2&&st<5?['Review notes']:[]);
+  scr.innerHTML=`<div class="osbar"><b>Focus Room</b><span>${st===0?'Case study · New message':st<6?`Case study · Step ${st} of 5 · ${STEP_NAMES[st]}`:'Case study · Done'}</span><span class="sp"></span><span class="steps" aria-hidden="true">${dots}</span></div>
+   <div class="area" id="area">${body}</div>
+   <div class="taskbar"><span class="small">Study computer</span><span class="small">· Open apps: ${apps.join(', ')}</span></div>`;
+  if(same)$('area').scrollTop=keep;else $('area').scrollTop=0;
+  bind();updateGlue()}
+function emailView(){return `<div class="mail"><div class="mh"><b>From:</b> Dana Ruiz, Learning Design Lead<br><b>Subject:</b> Can you review our pricing module?</div><div class="mb">
+  <p>Hi,</p><p>We rebuilt the onboarding module <b>“Pricing a delivery order”</b> for new customer-service agents. Since working memory holds about four chunks, we limited every screen to four items.</p>
+  <p>Agents still make many pricing mistakes. Could you go through the module, tell us what makes it hard, and suggest what to change?</p><p>Thanks,<br>Dana</p></div></div>
+  <div class="row"><button class="btn pri" data-a="go1">Open the module</button></div>`}
+function modView(){let m=MODULE[S.page],n=MODULE.length;
+  let content=m.table?`<table aria-label="Zone rates"><tr><th>Zone</th><th>Rate</th></tr>${[['A','$6'],['B','$8'],['C','$11'],['D','$15']].map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')}</table>`:`<ul>${m.items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+  let practice='';
+  if(m.practice){practice=`<fieldset style="border:0;padding:0;margin:0"><legend class="small" style="margin-bottom:2px">Choose the total:</legend>${TRY_OPTS.map(o=>`<label class="opt"><input type="radio" name="try" value="${o[0]}" ${S.tryAns===o[0]?'checked':''} ${S.tryDone?'disabled':''}> ${o[1]}</label>`).join('')}</fieldset>${S.tryDone?'':`<button class="btn pri" data-a="tryCheck" ${S.tryAns?'':'disabled'}>Check</button>`}`}
+  return `<div class="mod" aria-label="Northline pricing module, screen ${S.page+1} of ${n}"><div class="mt"><span>Pricing a delivery order</span>Screen ${S.page+1} of ${n}</div>
+   <div class="mc">${PETE}<h5>${esc(m.t)}</h5>${content}${practice}<div class="kp"><b>Key points:</b> ${esc(m.items.join(' '))}</div></div>
+   <div class="nav"><button class="btn" data-a="prev" ${S.page===0?'disabled':''}>◀ Back</button><span class="dots" aria-hidden="true">${MODULE.map((_,i)=>`<i class="${i===S.page?'on':''}"></i>`).join('')}</span><button class="btn" data-a="next" ${S.page===n-1?'disabled':''}>Next ▶</button></div></div>`}
+function tryView(){let fb='';if(S.tryDone){let o=TRY_OPTS.find(x=>x[0]===S.tryAns);fb=`<div class="fb ${o[2]==='ok'?'ok':'no'}">${esc(o[3])}</div><div class="fb info">While working, you went back to an earlier screen <b>${S.back}</b> time${S.back===1?'':'s'}. To price one order you needed the zone table (screen 2) and three rules (screens 3–5) at the same time.</div><div class="row"><button class="btn pri" data-a="go2">Continue: diagnose the module</button></div>`}
+  return `<div class="two tryg"><div><div class="k">Step 1</div><div class="h">Try the module as a new agent would.</div><p>Go through the screens and solve the practice order on the last screen. Use Back whenever you need to.</p>${fb}</div><div>${modView()}</div></div>`}
+function diagView(){let rows=DIAG.map((d,i)=>{let v=S.diag[d.id],cls=S.diagDone?(v===d.a?'ok':'no'):'';
+    return `<div class="item ${cls}"><div class="q">${i+1}. ${esc(d.q)}</div><div class="seg" role="group" aria-label="Source of difficulty ${i+1}">${CATS.map(c=>`<button data-a="diag" data-id="${d.id}" data-v="${c[0]}" aria-pressed="${v===c[0]}" ${S.diagDone?'disabled':''}>${c[1]} <small>(${c[2]})</small></button>`).join('')}</div>${S.diagDone?`<div class="why">${v===d.a?'':'<b>Not quite.</b> '}${esc(d.why)}</div>`:''}</div>`}).join('');
+  let all=DIAG.every(d=>S.diag[d.id]);
+  return `<div class="k">Step 2</div><div class="h">Where does the difficulty come from?</div><p>For each feature of the module, decide whether it belongs to the pricing task itself, was added by the design, or is effort that helps agents learn.</p>${rows}
+   ${S.diagDone?`<div class="fb info">Only the design-added load can be removed without losing content. The difficulty of combining the rules has to stay, and the explaining task is worth keeping.</div><div class="row"><button class="btn pri" data-a="go3">Continue</button></div>`:`<div class="row"><button class="btn pri" data-a="diagCheck" ${all?'':'disabled'}>Check my diagnosis</button>${all?'':'<span class="small">Classify all five features first.</span>'}</div>`}`}
+function ruleView(){let fb='';if(S.ruleDone){let o=RULE_OPTS.find(x=>x[0]===S.rule);fb=`<div class="fb ${S.rule==='b'?'ok':'no'}">${esc(o[2])}</div>${S.rule==='b'?'':`<div class="fb ok"><b>The best answer:</b> ${esc(RULE_OPTS[1][1])}</div>`}<div class="row"><button class="btn pri" data-a="go4">Continue: redesign</button></div>`}
+  return `<div class="k">Step 3</div><div class="h">Dana’s team says: “Working memory holds about four chunks, so four items per screen.” What is the main problem with this rule?</div>
+   <fieldset style="border:0;padding:0;margin:0"><legend class="sr">Choose one answer</legend>${RULE_OPTS.map(o=>`<label class="opt card" style="margin-bottom:6px"><input type="radio" name="rule" value="${o[0]}" ${S.rule===o[0]?'checked':''} ${S.ruleDone?'disabled':''}> ${esc(o[1])}</label>`).join('')}</fieldset>
+   ${fb}${S.ruleDone?'':`<div class="row"><button class="btn pri" data-a="ruleCheck" ${S.rule?'':'disabled'}>Check</button></div>`}`}
+function planView(){let col=k=>{let L=LEARNERS[k],v=S.plan[k],f=S.planDone&&v?PLAN_FB[k][v]:null;
+    return `<div class="card"><div class="persona"><span class="avatar" style="background:${L.c}" aria-hidden="true">${L.n[0]}</span><div><b style="color:var(--title)">${L.n}</b><div class="small">${esc(L.d)}</div></div></div>
+     <div class="plans" role="group" aria-label="Plan for ${L.n}">${PLANS.map(p=>`<button class="plan" data-a="plan" data-k="${k}" data-v="${p[0]}" aria-pressed="${v===p[0]}" ${S.planDone?'disabled':''}><span><b>${esc(p[1])}.</b> ${esc(p[2])}</span></button>`).join('')}</div>
+     ${f?`<div class="fb ${f[0]}">${esc(f[1])}</div><div class="quote">${L.n}: ${esc(f[2])}</div>`:''}</div>`};
+  let ready=S.plan.ana&&S.plan.ravi;
+  let preview=S.planDone?`<div class="k" style="margin-top:14px">Redesigned screen for new agents</div><div class="after"><div class="t">Worked example: Zone C, 7.2 kg, express, member</div><div class="wk"><table aria-label="Zone rates"><tr><th>Zone</th><th>Rate</th></tr><tr><td>A</td><td>$6</td></tr><tr><td>B</td><td>$8</td></tr><tr><td>C</td><td>$11</td></tr><tr><td>D</td><td>$15</td></tr></table>
+     <ol><li>Zone C rate: $11 <span>— zone table</span></li><li>Express: $11 × 2 = $22 <span>— express doubles the zone rate only</span></li><li>Weight: 7.2 kg → 8 kg, 3 extra kg × $2 = $6 <span>— round up, then surcharge</span></li><li>Subtotal: $22 + $6 = $28</li><li>Member: $28 − 10% = $25.20 <span>— discount always last</span></li></ol></div>
+     <p class="small" style="margin:8px 0 0">The table sits next to the steps, there is no mascot or repeated key points, and the rules appear in the order agents use them. The next order leaves steps 3 to 5 for the agent to finish.</p></div>`:'';
+  return `<div class="k">Step 4</div><div class="h">The same module will train two agents. Choose one plan for each.</div>
+   <div class="two">${col('ana')}${col('ravi')}</div>
+   ${S.planDone?`${preview}<div class="row"><button class="btn pri" data-a="go5">Continue: reply to Dana</button></div>`:`<div class="row"><button class="btn pri" data-a="planCheck" ${ready?'':'disabled'}>See how it works for them</button></div>`}`}
+function replyView(){let m=S.memo,ok=m.hard.trim().length>10&&m.change.trim().length>10;
+  return `<div class="k">Step 5</div><div class="h">Reply to Dana.</div><div class="mail" style="max-width:none"><div class="mh"><b>To:</b> Dana Ruiz<br><b>Subject:</b> Re: Can you review our pricing module?</div><div class="mb">
+   <label for="mHard"><b>What makes the module hard</b> <span class="small">(what belongs to the task, and what the design added)</span></label><textarea id="mHard" data-m="hard">${esc(m.hard)}</textarea>
+   <label for="mChange" style="display:block;margin-top:8px"><b>What I would change</b> <span class="small">(and for which agents)</span></label><textarea id="mChange" data-m="change">${esc(m.change)}</textarea>
+   <label for="mRule" style="display:block;margin-top:8px"><b>About the four-item rule</b> <span class="small">(optional)</span></label><textarea id="mRule" data-m="rule">${esc(m.rule)}</textarea></div></div>
+   <div class="row"><button class="btn pri" data-a="send" ${ok?'':'disabled'} id="sendBtn">Send reply</button><span class="small">Write at least the first two parts.</span></div>`}
+function doneView(){return `<div class="two"><div><div class="mail"><div class="mh"><b>From:</b> Dana Ruiz<br><b>Subject:</b> Re: Re: Can you review our pricing module?</div><div class="mb"><p>Thank you! We will drop the four-item rule, keep the rates next to the steps, and build two paths: a worked example for new agents and a rule card with practice orders for experienced ones.</p><p>Dana</p></div></div>
+   <div class="row"><button class="btn" data-a="copy">Copy my reply</button><button class="btn" data-a="dl">Download my reply (.txt)</button><button class="btn" data-a="restart">Start again</button></div><div id="copyMsg" class="small" role="status"></div></div>
+   <div class="card"><div class="k">What this case shows</div><ul style="margin:6px 0 0;padding-left:20px"><li>Combining the four pricing rules is difficult because the rules interact. That is intrinsic load: the design can sequence and support it, but not delete it.</li><li>Going back to earlier screens, repeated key points and an animated mascot were added by the design. That extraneous load can be removed without losing content.</li><li>A chunk depends on what the learner already knows, so counting items on a screen does not measure load. The same content needed a worked example for Ana and a compact rule card for Ravi.</li></ul>
+   <p class="small" style="margin-top:10px">Credits: room model “workroom/study/room” by MrdT, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adapted for this activity.</p></div></div>`}
+function memoText(){let m=S.memo;return `Re: Can you review our pricing module?\n\nWhat makes the module hard:\n${m.hard}\n\nWhat I would change:\n${m.change}\n\nAbout the four-item rule:\n${m.rule||'—'}\n`}
+
+function bind(){
+  scr.querySelectorAll('input[name=try]').forEach(e=>e.onchange=()=>{S.tryAns=e.value;render()});
+  scr.querySelectorAll('input[name=rule]').forEach(e=>e.onchange=()=>{S.rule=e.value;render()});
+  scr.querySelectorAll('[data-m]').forEach(t=>t.oninput=()=>{S.memo[t.dataset.m]=t.value;let ok=S.memo.hard.trim().length>10&&S.memo.change.trim().length>10;$('sendBtn').disabled=!ok})}
+scr.addEventListener('click',e=>{let sb=e.target.closest('[data-sys]');if(sb){let k=sb.dataset.sys;if(k==='room')setEnlarged(false);else if(k==='fs')toggleFS();else if(k==='restart'){if(S.step===0||confirm('Start the case again? Your answers will be cleared.'))restart()}return}
+  let b=e.target.closest('[data-a]');if(!b||b.disabled)return;let a=b.dataset.a;
+  switch(a){
+   case 'go1':S.step=1;setEnlarged(true);say('The module is open. Screen 1 of 6.');break;
+   case 'prev':S.page--;S.back++;say(`Screen ${S.page+1} of 6.`);break;
+   case 'next':S.page++;if(!S.seen.includes(S.page))S.seen.push(S.page);say(`Screen ${S.page+1} of 6.`);break;
+   case 'tryCheck':S.tryDone=true;say('Feedback is shown next to the module.');break;
+   case 'go2':S.step=2;break;
+   case 'diag':S.diag[b.dataset.id]=b.dataset.v;break;
+   case 'diagCheck':S.diagDone=true;say('Feedback is shown under each feature.');break;
+   case 'go3':S.step=3;break;
+   case 'ruleCheck':S.ruleDone=true;break;
+   case 'go4':S.step=4;break;
+   case 'plan':S.plan[b.dataset.k]=b.dataset.v;break;
+   case 'planCheck':S.planDone=true;say('Ana and Ravi react to the plans you chose.');break;
+   case 'go5':S.step=5;break;
+   case 'send':S.sent=true;S.step=6;say('Reply sent. Dana answered.');break;
+   case 'copy':(navigator.clipboard?navigator.clipboard.writeText(memoText()):Promise.reject()).then(()=>{$('copyMsg').textContent='Copied.'}).catch(()=>{$('copyMsg').textContent='Copy was blocked. Use the download instead.'});return;
+   case 'dl':{let u=URL.createObjectURL(new Blob([memoText()],{type:'text/plain'})),l=document.createElement('a');l.href=u;l.download='reply-to-dana.txt';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);return}
+   case 'restart':restart();return}
+  render();if(a.startsWith('go')||a==='send')$('area').focus?.();});
+
+/* ================= 3D room (backdrop only) ================= */
+const stage=$('stage'),cv=$('world'),wrap=$('wrap');
+const DESK_Y=37.13,SCREEN={x:104.2,y0:43.35,y1:54.45,z0:-137.0,z1:-116.0};
+let renderer,scene,camera,enlarged=false,ready3d=false,flat=false;
+function init3D(){if(!window.THREE)return false;
+  try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true})}catch(e){return false}if(!renderer.getContext())return false;
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+  scene=new THREE.Scene();scene.background=new THREE.Color(0xe7eef2);camera=new THREE.PerspectiveCamera(42,1,.5,4000);
+  scene.add(new THREE.HemisphereLight(0xffffff,0xb9a58c,.95));let sun=new THREE.DirectionalLight(0xfff3e2,.75);sun.position.set(220,260,-60);scene.add(sun);
+  let fill=new THREE.PointLight(0xfff4e6,.45,260);fill.position.set(70,90,-110);scene.add(fill);
+  /* the camera looks at the monitor from the chair */
+  camera.position.set(SCREEN.x-30,48.6,-125.6);camera.lookAt(SCREEN.x,47.6,-125.6);
+  resize();new ResizeObserver(resize).observe(stage);return true}
+function loadRoom(){let l=new THREE.GLTFLoader();if(window.MeshoptDecoder)l.setMeshoptDecoder(MeshoptDecoder);
+  l.load('room.glb',g=>{let room=g.scene;scene.add(room);room.updateMatrixWorld(true);let silver=null;
+    room.traverse(o=>{if(!o.isMesh)return;let b=new THREE.Box3().setFromObject(o);
+      if(!silver&&o.material&&o.material.color&&o.material.color.getHex()===0xb8b8b8&&b.min.x>102&&b.max.x<109.5)silver=o.material;
+      if(b.min.x>=92.3&&b.min.y>=36.9&&b.min.z>=-143.8&&b.max.x<=98.4&&b.max.y<=37.8&&b.max.z<=-140.1)o.visible=false});
+    let cover=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.5),silver?silver.clone():new THREE.MeshStandardMaterial({color:0xb8b8b8}));cover.position.set(104.12,41.75,-126.5);cover.rotation.y=-Math.PI/2;scene.add(cover);
+    ready3d=true;$('loading').hidden=true;draw()},
+   x=>{if(x.total)$('prog').value=Math.round(x.loaded/x.total*100)},
+   ()=>goFlat())}
+function resize(){if(!renderer)return;let w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;
+  /* keep the whole monitor in view at any aspect ratio */
+  let need=Math.max(12/Math.tan(camera.fov*Math.PI/360),26/(2*Math.tan(camera.fov*Math.PI/360)*camera.aspect));camera.position.x=SCREEN.x-Math.max(30,need);
+  camera.updateProjectionMatrix();draw()}
+function draw(){if(!ready3d)return;renderer.render(scene,camera);updateGlue()}
+/* glue the HTML screen onto the monitor (projective transform) */
+function adj(m){return[m[4]*m[8]-m[5]*m[7],m[2]*m[7]-m[1]*m[8],m[1]*m[5]-m[2]*m[4],m[5]*m[6]-m[3]*m[8],m[0]*m[8]-m[2]*m[6],m[2]*m[3]-m[0]*m[5],m[3]*m[7]-m[4]*m[6],m[1]*m[6]-m[0]*m[7],m[0]*m[4]-m[1]*m[3]]}
+function mm(a,b){let c=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++){let s=0;for(let k=0;k<3;k++)s+=a[3*i+k]*b[3*k+j];c[3*i+j]=s}return c}
+function mv(m,v){return[m[0]*v[0]+m[1]*v[1]+m[2]*v[2],m[3]*v[0]+m[4]*v[1]+m[5]*v[2],m[6]*v[0]+m[7]*v[1]+m[8]*v[2]]}
+function basis(x1,y1,x2,y2,x3,y3,x4,y4){let m=[x1,x2,x3,y1,y2,y3,1,1,1],v=mv(adj(m),[x4,y4,1]);return mm(m,[v[0],0,0,0,v[1],0,0,0,v[2]])}
+function proj2(w,h,d){let t=mm(basis(...d),adj(basis(0,0,w,0,0,h,w,h)));for(let i=0;i<9;i++)t[i]/=t[8];return `matrix3d(${t[0]},${t[3]},0,${t[6]},${t[1]},${t[4]},0,${t[7]},0,0,1,0,${t[2]},${t[5]},0,${t[8]})`}
+function updateGlue(){if(flat)return;
+  if(enlarged||stage.clientWidth<700&&S&&S.step>0){wrap.classList.remove('off');wrap.classList.add('enlarged');wrap.style.transform='';return}
+  wrap.classList.remove('enlarged');if(!ready3d){wrap.classList.add('off');return}
+  let w=stage.clientWidth,h=stage.clientHeight,pts=[];
+  for(const p of [[SCREEN.y1,SCREEN.z0],[SCREEN.y1,SCREEN.z1],[SCREEN.y0,SCREEN.z0],[SCREEN.y0,SCREEN.z1]]){let v=new THREE.Vector3(SCREEN.x,p[0],p[1]).project(camera);pts.push((v.x+1)/2*w,(1-v.y)/2*h)}
+  wrap.classList.remove('off');wrap.style.transform=proj2(840,444,pts)}
+function setEnlarged(on){enlarged=on;$('viewBtn').textContent=on?'Show the room':'Enlarge screen';$('viewBtn').setAttribute('aria-pressed',on);updateGlue()}
+$('viewBtn').onclick=()=>setEnlarged(!enlarged);
+$('restartBtn').onclick=()=>{if(S.step===0||confirm('Start the case again? Your answers will be cleared.'))restart()};
+function toggleFS(){let fe=document.fullscreenElement||document.webkitFullscreenElement;if(fe){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
+  let req=stage.requestFullscreen||stage.webkitRequestFullscreen;if(!req){window.open(location.href,'_blank');return}
+  try{let p=req.call(stage);if(p&&p.catch)p.catch(()=>window.open(location.href,'_blank'))}catch(e){window.open(location.href,'_blank')}}
+$('fsBtn').onclick=toggleFS;
+function onFS(){let on=!!(document.fullscreenElement||document.webkitFullscreenElement);$('fsBtn').textContent=on?'Exit full screen':'Full screen';stage.classList.toggle('fs',on);if(on&&!enlarged)setEnlarged(true);setTimeout(resize,60)}
+document.addEventListener('fullscreenchange',onFS);document.addEventListener('webkitfullscreenchange',onFS);
+function restart(){S=fresh();setEnlarged(false);render()}
+function goFlat(){flat=true;stage.classList.add('flat');$('loading').hidden=true;cv.hidden=true;wrap.classList.remove('off','enlarged');wrap.style.transform=''}
+
+/* ================= Boot ================= */
+S=fresh();if(REDUCED)$('lab').classList.add('still');
+if(init3D()&&window.THREE.GLTFLoader)loadRoom();else goFlat();
+render();
+</script>
+</body>
+</html>
