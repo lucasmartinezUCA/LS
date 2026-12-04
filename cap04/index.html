@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Everyone Passed the Quiz | EDU 500 Chapter 4</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js"></script>
+<style>
+html,body{margin:0;padding:0;background:transparent;font-family:"DM Sans",Arial,sans-serif}
+#lab{--gold:#cfaa65;--label:#206582;--title:#092f49;--text:#33444f;--muted:#5f7280;--line:#d9e6ea;--line2:#cbdce1;--tile:#eef4f5;--primary:#104f6d;--primary-h:#0b3d55;--ok-bg:#ecf8f3;--ok-line:#b7dfcb;--no-bg:#fcf0ee;--no-line:#efc9c2;--info-bg:#fbf5e6;--info-line:#ead6a5;
+  container-type:inline-size;color:var(--text);background:#fff;border:1px solid #d8e6ea;border-top:4px solid var(--gold);border-radius:16px;padding:clamp(18px,3vw,34px) clamp(16px,3vw,38px);margin:8px 0 28px;line-height:1.55;box-sizing:border-box}
+#lab *,#lab *:before,#lab *:after{box-sizing:border-box}
+#lab [hidden]{display:none!important}
+#lab button,#lab input,#lab textarea{font:inherit}
+#lab .seg button:disabled[aria-pressed=true],#lab .plan:disabled[aria-pressed=true]{opacity:1}
+#lab button{cursor:pointer}
+#lab button:disabled{opacity:.45;cursor:not-allowed}
+#lab button:focus-visible,#lab input:focus-visible,#lab textarea:focus-visible{outline:3px solid #c19a50;outline-offset:2px}
+#lab .head{max-width:80ch;margin-bottom:18px}
+#lab .kicker{display:block;font-size:.78rem;font-weight:700;letter-spacing:.09em;color:var(--label);margin-bottom:8px}
+#lab h3{font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.4rem,2.6vw,1.9rem);line-height:1.2;margin:0 0 8px;color:var(--title)}
+#lab .head p{margin:0;font-size:.98rem}
+#lab .note{font-size:.84rem!important;color:var(--muted);margin-top:6px!important}
+/* Stage */
+#lab .stage{position:relative;height:640px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(#eef3f6,#dfe7ec);overflow:hidden}
+#lab .stage.fs{height:100vh!important;border-radius:0;border:0}
+#lab .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#lab .tools{position:absolute;top:10px;right:10px;z-index:8;display:flex;gap:6px}
+#lab .tools button{font-size:.78rem;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:6px 13px}
+#lab .tools button[aria-pressed=true]{background:var(--primary);color:#fff;border-color:var(--primary)}
+#lab .tools button:hover{border-color:var(--primary);background:var(--tile)}
+#lab .loading{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:#eef3f6;color:var(--title);text-align:center}
+#lab .loading progress{width:220px;margin-top:8px}
+#lab .glue{position:absolute;left:0;top:0;transform-origin:0 0;z-index:4;overflow:hidden}
+#lab .glue.off{display:none}
+#lab .glue.enlarged{transform:none!important;width:100%;height:100%;padding-top:50px;background:#e9eff2;z-index:7}
+#lab .stage.flat{height:auto;padding:12px}
+#lab .stage.flat .glue{position:relative;transform:none!important;display:block}
+#lab .stage.flat .tools{display:none}
+/* Computer screen */
+#lab .screen{width:840px;height:444px;background:#f7f9fa;font-size:16px;line-height:1.45;display:flex;flex-direction:column}
+#lab .glue.enlarged .screen,#lab .stage.flat .screen{width:100%;height:100%}
+#lab .stage.flat .screen{height:auto;min-height:520px}
+#lab .osbar{display:flex;align-items:center;gap:10px;background:#0f2c40;color:#d6e6ef;font-size:12px;padding:4px 10px;flex:none}
+#lab .taskbar{flex:none;display:flex;gap:6px;align-items:center;background:#e4ecf0;border-top:1px solid var(--line2);padding:4px 8px;font-size:12px;min-height:30px}
+#lab .area{flex:1;overflow:auto;padding:14px 18px}
+#lab .osbar b{color:#fff}
+#lab .osbar .sp{flex:1}
+#lab .steps{display:flex;gap:4px}
+#lab .steps i{width:22px;height:5px;border-radius:3px;background:#ffffff33;display:block}
+#lab .steps i.on{background:var(--gold)}
+#lab .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--label)}
+#lab .h{font-family:Georgia,serif;font-size:21px;line-height:1.25;color:var(--title);margin:3px 0 8px}
+#lab p{margin:0 0 9px}
+#lab .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+#lab .btn{font-weight:700;font-size:14.5px;border-radius:8px;padding:8px 16px;border:1px solid var(--line2);background:#fff;color:var(--title)}
+#lab .btn:hover:not(:disabled){border-color:var(--primary);background:var(--tile)}
+#lab .btn.pri{background:var(--primary);border-color:var(--primary);color:#fff}
+#lab .btn.pri:hover:not(:disabled){background:var(--primary-h)}
+#lab .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+#lab .fb{border-radius:9px;padding:9px 12px;margin:8px 0;border:1px solid var(--line)}
+#lab .fb.ok{background:var(--ok-bg);border-color:var(--ok-line)}
+#lab .fb.no{background:var(--no-bg);border-color:var(--no-line)}
+#lab .fb.info{background:var(--info-bg);border-color:var(--info-line)}
+#lab .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+#lab .small{font-size:13px;color:var(--muted)}
+#lab label.opt{display:flex;gap:8px;align-items:flex-start;padding:4px 0}
+/* Email */
+#lab .mail{background:#fff;border:1px solid var(--line);border-radius:10px;max-width:640px}
+#lab .mail .mh{padding:10px 14px;border-bottom:1px solid var(--line);font-size:13.5px}
+#lab .mail .mh b{color:var(--title)}
+#lab .mail .mb{padding:12px 14px}
+/* Diagnose */
+#lab .item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+#lab .item .q{font-weight:600;color:var(--title);margin-bottom:6px}
+#lab .seg{display:flex;flex-wrap:wrap;gap:6px}
+#lab .seg button{font-size:13.5px;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:5px 12px}
+#lab .seg button[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:#fff}
+#lab .seg button small{font-weight:400;opacity:.8}
+#lab .item.ok{border-color:var(--ok-line);background:var(--ok-bg)}
+#lab .item.no{border-color:var(--no-line);background:var(--no-bg)}
+#lab .item .why{margin-top:6px;font-size:14px}
+/* Plans */
+#lab .plans{display:grid;gap:6px}
+#lab .plan{display:flex;gap:8px;align-items:flex-start;text-align:left;font-size:14px;background:#fff;border:1px solid var(--line2);border-radius:10px;padding:8px 10px;color:var(--text)}
+#lab .plan[aria-pressed=true]{border-color:var(--primary);box-shadow:0 0 0 2px #104f6d33;background:#f3f8fa}
+#lab .plan b{color:var(--title)}
+#lab .persona{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+#lab .avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none}
+#lab .quote{font-style:italic;border-left:3px solid var(--gold);padding:2px 0 2px 10px;margin:6px 0}
+/* Redesigned screen preview */
+#lab .after{background:#fff;border:2px solid #2f7fb5;border-radius:10px;padding:10px 12px;font-size:14px}
+#lab .after .t{font-weight:700;color:var(--title);margin-bottom:6px}
+#lab .after .wk{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+#lab .after table{border-collapse:collapse;font-size:13.5px}
+#lab .after td,#lab .after th{border:1px solid #cfe0ea;padding:3px 9px}
+#lab .after ol{margin:0;padding-left:20px}
+#lab .after li span{color:var(--muted);font-size:12.5px}
+#lab textarea{width:100%;min-height:62px;border:1px solid var(--line2);border-radius:8px;padding:8px;font-size:14.5px;resize:vertical}
+#lab .alt{margin-top:12px;font-size:.88rem}
+#lab .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@container (max-width:760px){
+  #lab .stage{height:clamp(520px,150cqw,760px)}
+  #lab .two{grid-template-columns:1fr}
+  #lab .steps{display:none}
+  #lab .tools{gap:4px}
+  #lab .tools button{font-size:.72rem;padding:5px 9px}
+  #lab .after .wk{grid-template-columns:1fr}
+  #lab .area{padding:12px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  #lab .stage{height:calc(100svh - 24px)}
+  #lab .glue.enlarged{padding-top:38px}
+  #lab .tools button{font-size:.7rem;padding:4px 9px}
+}
+/* Evidence */
+#lab .ev{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#lab .ev .et{background:#eef4f5;padding:6px 12px;font-size:13px;font-weight:700;color:var(--title);border-bottom:1px solid var(--line)}
+#lab .ev .ec{padding:10px 12px;font-size:14.5px}
+#lab .qz{border:1px solid var(--line2);border-radius:8px;padding:8px 10px;margin-top:6px}
+#lab .qz div{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:14px}
+#lab .qz i{width:12px;height:12px;border:1.5px solid #8aa1ad;border-radius:50%;display:inline-block;flex:none}
+#lab .bub{background:#e6f1f7;border-radius:12px 12px 12px 3px;padding:8px 12px;margin:4px 0 8px;max-width:95%}
+#lab .cmp{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0;background:#fff}
+#lab .cmp th,#lab .cmp td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+#lab .cmp th{background:var(--tile);color:var(--title)}
+#lab .obs{margin:4px 0 0;font-size:14.5px}
+#lab details.ref{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fbfdfd;font-size:14px}
+#lab details.ref summary{cursor:pointer;font-weight:700;color:var(--title)}
+#lab details.ref ul{margin:6px 0 2px;padding-left:20px}
+</style>
+</head>
+<body>
+<section id="lab">
+<div class="head">
+  <span class="kicker">Interactive 3D Lab · Chapter 4</span>
+  <h3>Case study: Everyone Passed the Quiz</h3>
+  <p>Agents scored 94% on a training quiz but still misprice orders at the counter weeks later. Find out what kind of knowledge is missing and what practice would build it.</p>
+  <p class="note">About 8 minutes. No time limit. Nothing is submitted.</p>
+</div>
+<div class="stage" id="stage">
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div class="glue off" id="wrap"><div class="screen" id="screen" role="region" aria-label="Computer screen"></div></div>
+  <div class="tools"><button type="button" id="viewBtn" aria-pressed="false">Enlarge screen</button><button type="button" id="restartBtn">Restart</button><button type="button" id="fsBtn">Full screen</button></div>
+  <div class="loading" id="loading"><div><b>Preparing the room…</b><br><progress id="prog" max="100" value="0"></progress></div></div>
+</div>
+<div id="live" class="sr" aria-live="polite"></div>
+</section>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say=t=>{$('live').textContent=t};
+const REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= Content ================= */
+const RULES=['Zone rates: A $6 · B $8 · C $11 · D $15.','Express (arrives next morning): doubles the zone rate only.','Over 5 kg: round the weight up, then add $2 for each kg over 5.','Members (Northline card): 10% off the total, applied last.'];
+const Q1=[
+ ['a','Right after study, with the options on screen, agents could recognize each rule when the question named it.','ok','Correct. The quiz shows recognition right after study. The counter asks for much more.'],
+ ['b','Agents have stored the rules for the long term and can apply them, so counter errors must come from carelessness.','no','The quiz cannot show that: it came right after study, gave the options and named the rule.'],
+ ['c','The quiz was too easy to measure anything, so the 94% tells the team nothing about what agents learned.','no','It does show something: agents could recognize the rules right after study. It just does not show pricing at the counter.'],
+ ['d','Agents simply forgot the rules after four weeks, so a second and longer quiz is the best fix.','no','Forgetting is part of it, but a longer quiz in the same format would again measure only recognition.']
+];
+const CMP=[['Memory','Recognize among options','Recall with no sheet'],['When','Right after study','Weeks later'],['Which rule','Named by the question','Worked out from what the customer says'],['Task','Answer about one rule','Price a whole order'],['Felt','Easy, so it felt learned','Hard']];
+const KINDS=[['concept','Knowing the rules','semantic'],['abstract','Going beyond the training example','episodic'],['perform','Doing the steps fluently','procedural'],['select','Choosing which rules apply','procedural']];
+const AGENTS=[
+ {id:'mei',n:'Mei',c:'#2f7fb5',obs:'Explains every rule perfectly. At the counter she is slow, loses her place when a customer talks, and forgets to round the weight.',q:'I know exactly what to do. Doing it with a customer waiting is what goes wrong.',a:'perform',why:'Mei knows the rules. Explaining is not doing: fluency comes from pricing whole orders many times, with feedback.'},
+ {id:'tomas',n:'Tomás',c:'#23845f',obs:'Remembers the training day in detail, including its worked example, an express order. On a standard order, he doubled the rate “like in the example.”',q:'I just picture the example from training and do what we did there.',a:'abstract',why:'His knowledge is tied to one episode, so he copies the example instead of applying the rules. Comparing different-looking orders helps him see what they share.'},
+ {id:'joy',n:'Joy',c:'#9a5a12',obs:'Perfect when the form has the boxes ticked (Express ☑, Member ☑). When a customer just says “by tomorrow” or “I have a card,” she misses it.',q:'If the form tells me which rules apply, I never get it wrong.',a:'select',why:'Joy can do the steps, but the quiz and the form always named the rule for her. Mixed requests where nothing is named make her decide.'}
+];
+const ACTS=[
+ ['p1','Reread the module before each shift.'],
+ ['p2','Price whole orders at a practice counter, with a coach giving feedback after each one.'],
+ ['p3','Work through mixed customer requests where the rules are not named (“by tomorrow,” “I have a card”).'],
+ ['p4','Compare two orders that look different but are priced the same way, and state the rule they share.'],
+ ['p5','Short pricing checks in weeks 1, 2 and 4, done without the rule sheet.'],
+ ['p6','A new animated video of the training day, to make it more memorable.'],
+ ['p7','Skip guided practice: agents learn on the job from customer complaints.'],
+ ['p8','Explain each rule aloud to a partner.']
+];
+/* ================= State ================= */
+let S;
+function fresh(){return{step:0,q1:null,q1Done:false,kind:{},kindDone:false,acts:{},planDone:false,memo:'',sent:false}}
+const STEP_NAMES=['Email','Quiz and counter','Three agents','Plan the practice','Reply'];
+
+/* ================= Screen ================= */
+const scr=$('screen');
+function render(){
+  let st=S.step,dots=STEP_NAMES.map((_,i)=>`<i class="${i<=st?'on':''}"></i>`).join('');
+  let body={0:emailView,1:quizView,2:agentView,3:planView,4:replyView,5:doneView}[st]();
+  let keep=$('area')?$('area').scrollTop:0,same=S._last===st;S._last=st;
+  let apps=['Mail'].concat(st>=1?['Northline Academy']:[]).concat(st>=2&&st<4?['Review notes']:[]);
+  scr.innerHTML=`<div class="osbar"><b>Focus Room</b><span>${st===0?'Case study · New message':st<5?`Case study · Step ${st} of 4 · ${STEP_NAMES[st]}`:'Case study · Done'}</span><span class="sp"></span><span class="steps" aria-hidden="true">${dots}</span></div>
+   <div class="area" id="area" tabindex="-1">${body}</div>
+   <div class="taskbar"><span class="small">Study computer</span><span class="small">· Open apps: ${apps.join(', ')}</span></div>`;
+  if(same)$('area').scrollTop=keep;else $('area').scrollTop=0;
+  bind();updateGlue()}
+const ruleRef=()=>`<details class="ref"><summary>Northline pricing rules</summary><ul>${RULES.map(r=>`<li>${esc(r)}</li>`).join('')}</ul></details>`;
+function emailView(){return `<div class="mail"><div class="mh"><b>From:</b> Dana Ruiz, Learning Design Lead<br><b>Subject:</b> Everyone passed. So why the mistakes?</div><div class="mb">
+  <p>Hi,</p><p>Our new module <b>“Pricing a delivery order”</b> was rated “clear and easy,” and the final quiz average was <b>94%</b>. Four weeks later, about <b>1 order in 6</b> is still priced wrong at the counter.</p>
+  <p>My manager wants to add more content. Before we do, could you look at the evidence?</p><p>Thanks,<br>Dana</p>${ruleRef()}</div></div>
+  <div class="row"><button class="btn pri" data-a="go1">Open the evidence</button></div>`}
+function radios(name,opts,cur,done){return `<fieldset style="border:0;padding:0;margin:0"><legend class="sr">Choose one answer</legend>${opts.map(o=>`<label class="opt card" style="margin-bottom:6px"><input type="radio" name="${name}" value="${o[0]}" ${cur===o[0]?'checked':''} ${done?'disabled':''}> ${esc(o[1])}</label>`).join('')}</fieldset>`}
+function quizView(){let fb='';
+  if(S.q1Done){let o=Q1.find(x=>x[0]===S.q1);fb=`<div class="fb ${o[2]}">${esc(o[3])}</div>${o[2]==='ok'?'':`<div class="fb ok"><b>The best answer:</b> ${esc(Q1[0][1])}</div>`}
+    <div class="k" style="margin-top:10px">Same rules, different demands</div><table class="cmp"><tr><th scope="col"></th><th scope="col">The quiz</th><th scope="col">The counter</th></tr>${CMP.map(r=>`<tr><th scope="row">${r[0]}</th><td>${esc(r[1])}</td><td>${esc(r[2])}</td></tr>`).join('')}</table>
+    <div class="row"><button class="btn pri" data-a="go2">Continue: three agents</button></div>`}
+  return `<div class="k">Step 1</div><div class="h">Compare what the quiz asked with what the counter asks.</div>
+   <div class="two"><div class="ev"><div class="et">The final quiz · taken at the end of the module</div><div class="ec"><p class="small" style="margin:0 0 4px">20 multiple-choice questions, five per rule, in the order of the module. Average: 94%.</p>
+    <div class="qz" aria-label="Sample quiz question"><b style="font-size:14px;color:var(--title)">Question 7 · Express delivery</b><p style="margin:4px 0">What does express delivery double?</p>${['The zone rate','The weight surcharge','The total','The discount'].map(x=>`<div><i></i>${x}</div>`).join('')}</div></div></div>
+    <div class="ev"><div class="et">At the counter · four weeks later</div><div class="ec"><p class="small" style="margin:0">A customer says:</p><div class="bub">“Hi! This box goes to Riverside, in Zone B. It’s 12 kilos and it has to be there tomorrow morning. Oh, and I have a Northline card.”</div><p class="small" style="margin:0">There is no rule sheet at the counter.</p></div></div></div>
+   <p style="margin-top:12px"><b>What does the 94% actually show?</b></p>${radios('q1',Q1,S.q1,S.q1Done)}
+   ${fb}${S.q1Done?'':`<div class="row"><button class="btn pri" data-a="q1Check" ${S.q1?'':'disabled'}>Check</button></div>`}`}
+function agentView(){let all=AGENTS.every(g=>S.kind[g.id]);
+  let rows=AGENTS.map(g=>{let v=S.kind[g.id],cls=S.kindDone?(v===g.a?'ok':'no'):'';
+    return `<div class="item ${cls}"><div class="persona" style="margin-bottom:4px"><span class="avatar" style="background:${g.c}" aria-hidden="true">${g.n[0]}</span><div><b style="color:var(--title)">${g.n}</b> <span class="small">agent, four weeks after training</span></div></div><p class="obs">${esc(g.obs)}</p><div class="quote">“${esc(g.q)}”</div>
+     <div class="small" style="margin:4px 0">What is mainly missing for ${g.n}?</div><div class="seg" role="group" aria-label="What is mainly missing for ${g.n}?">${KINDS.map(k=>`<button data-a="kind" data-id="${g.id}" data-v="${k[0]}" aria-pressed="${v===k[0]}" ${S.kindDone?'disabled':''}>${k[1]} <small>(${k[2]})</small></button>`).join('')}</div>
+     ${S.kindDone?`<div class="why">${v===g.a?'':`<b>Not quite.</b> Mainly: ${KINDS.find(k=>k[0]===g.a)[1].toLowerCase()}. `}${esc(g.why)}</div>`:''}</div>`}).join('');
+  return `<div class="k">Step 2</div><div class="h">Three agents, three different problems?</div><p>All three passed the quiz. What is mainly missing for each one?</p>${rows}
+   ${S.kindDone?`<div class="fb info">None of them lacks the rules, so more content would not help. Each needs a different kind of practice.</div><div class="row"><button class="btn pri" data-a="go3">Continue: plan the practice</button></div>`:`<div class="row"><button class="btn pri" data-a="kindCheck" ${all?'':'disabled'}>Check my diagnosis</button>${all?'':'<span class="small">Choose for all three agents first.</span>'}</div>`}`}
+function planFeedback(){let A=S.acts,out=[],ok=true;
+  const need=[['p2','Mei','Practice counter: Mei performs the procedure instead of describing it.','Mei is missing: she needs to price whole orders with feedback.'],
+   ['p4','Tomás','Comparing orders: Tomás separates the rule from the training example.','Tomás is missing: comparing different-looking orders would help him.'],
+   ['p3','Joy','Mixed requests: Joy has to decide which rules apply.','Joy is missing: mixed requests with unnamed rules would help her.']];
+  for(const [p,n,y,no] of need){if(A[p])out.push(['ok',y]);else{ok=false;out.push(['no',no])}}
+  if(A.p5)out.push(['ok','Spaced checks: recalling the rules over time helps them last.']);else{ok=false;out.push(['no','Nothing is spread over time. Short checks without the sheet help the rules last.'])}
+  if(A.p1){ok=false;out.push(['no','Rereading feels like learning, but the module already felt “easy” and errors stayed high.'])}
+  if(A.p6){ok=false;out.push(['no','A vivid video adds another episode. Tomás already has one; he lacks the general rule.'])}
+  if(A.p7){ok=false;out.push(['no','Without guidance, new agents learn by trial and error, at the customers’ expense.'])}
+  if(A.p8)out.push(['info','Explaining aloud helps when understanding is weak, but these agents can already explain the rules.']);
+  return {ok,out}}
+function planView(){let A=S.acts,n=Object.values(A).filter(Boolean).length;
+  let rows=ACTS.map(([id,t])=>`<button class="plan" data-a="act" data-id="${id}" aria-pressed="${!!A[id]}" ${S.planDone?'disabled':''}><span aria-hidden="true">${A[id]?'☑':'☐'}</span><span>${esc(t)}</span></button>`).join('');
+  let fb='';if(S.planDone){let r=planFeedback();
+    fb=r.out.map(([k,t])=>`<div class="fb ${k}">${esc(t)}</div>`).join('')+(r.ok?'':`<div class="row"><button class="btn" data-a="planRetry">Change my plan</button></div>`)+
+    `<div class="k" style="margin-top:14px">One possible four-week plan</div><div class="after"><ol><li><b>Week 1.</b> Worked example, then whole orders at the practice counter with feedback. <span>— guidance first, then performance (Mei)</span></li><li><b>Weeks 2–3.</b> Mixed customer requests where the rules are not named. <span>— selecting the procedure (Joy)</span></li><li><b>Weeks 2–3.</b> Pairs of orders that look different but follow the same rules. <span>— abstracting the rule (Tomás)</span></li><li><b>Weeks 1, 2, 4.</b> Short pricing checks without the rule sheet. <span>— spaced retrieval (everyone)</span></li></ol><p class="small" style="margin:8px 0 0"><b>To know it worked:</b> not the same quiz, but mixed requests priced from memory a few weeks later, the way the counter asks for it.</p></div>
+    <div class="row"><button class="btn pri" data-a="go4">Continue: reply to Dana</button></div>`}
+  return `<div class="k">Step 3</div><div class="h">Plan the next four weeks of practice.</div><p>Select the activities that would help these agents.</p><div class="plans" role="group" aria-label="Activities">${rows}</div>
+   ${S.planDone?fb:`<div class="row"><button class="btn pri" data-a="planCheck" ${n?'':'disabled'}>Check my plan</button><span class="small">${n} selected</span></div>`}`}
+function replyView(){let ok=S.memo.trim().length>10;
+  return `<div class="k">Step 4</div><div class="h">Reply to Dana.</div><div class="mail" style="max-width:none"><div class="mh"><b>To:</b> Dana Ruiz<br><b>Subject:</b> Re: Everyone passed. So why the mistakes?</div><div class="mb">
+   <label for="mMemo"><b>In two or three sentences:</b> why didn’t the 94% predict the counter, and what should the team do instead of adding content?</label><textarea id="mMemo" data-m="memo">${esc(S.memo)}</textarea></div></div>
+   <div class="row"><button class="btn pri" data-a="send" ${ok?'':'disabled'} id="sendBtn">Send reply</button></div>`}
+function doneView(){return `<div class="two"><div><div class="mail"><div class="mh"><b>From:</b> Dana Ruiz<br><b>Subject:</b> Re: Re: Everyone passed. So why the mistakes?</div><div class="mb"><p>Thank you. We won’t add content or a longer quiz. Week 1 starts with the worked example and a practice counter with feedback; then mixed requests where the rules aren’t named, and pairs of orders to compare. Short checks without the sheet in weeks 1, 2 and 4, and a final check of mixed requests priced from memory.</p><p>Dana</p></div></div>
+   <div class="row"><button class="btn" data-a="copy">Copy my reply</button><button class="btn" data-a="dl">Download my reply (.txt)</button><button class="btn" data-a="restart">Start again</button></div><div id="copyMsg" class="small" role="status"></div></div>
+   <div class="card"><div class="k">What this case shows</div><ul style="margin:6px 0 0;padding-left:20px"><li>Knowing the rules, remembering the training day and pricing an order rely on different memory systems: semantic, episodic and procedural. Each fails in its own way and needs its own practice.</li><li>A vivid memory of a lesson is not a general rule. Comparing different cases helps learners see what they share.</li><li>Recognizing an answer right after study is not using it weeks later. Practice and assessment should match how the knowledge will be used.</li></ul>
+   <p class="small" style="margin-top:10px">Credits: room model “workroom/study/room” by MrdT, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adapted for this activity.</p></div></div>`}
+function memoText(){return `Re: Everyone passed. So why the mistakes?\n\n${S.memo}\n\nMy diagnosis: ${AGENTS.map(g=>`${g.n}: ${(KINDS.find(k=>k[0]===S.kind[g.id])||['','?'])[1]}`).join('; ')}\nMy plan: ${ACTS.filter(a=>S.acts[a[0]]).map(a=>a[1]).join(' | ')||'—'}\n`}
+
+function bind(){
+  scr.querySelectorAll('input[name=q1]').forEach(e=>e.onchange=()=>{S.q1=e.value;render()});
+  scr.querySelectorAll('[data-m]').forEach(t=>t.oninput=()=>{S.memo=t.value;$('sendBtn').disabled=S.memo.trim().length<=10})}
+scr.addEventListener('click',e=>{
+  let b=e.target.closest('[data-a]');if(!b||b.disabled)return;let a=b.dataset.a;
+  switch(a){
+   case 'go1':S.step=1;setEnlarged(true);say('Step 1 of 4. Compare the quiz with the counter.');break;
+   case 'q1Check':S.q1Done=true;say('Feedback is shown below the question.');break;
+   case 'go2':S.step=2;say('Step 2 of 4. Three agents.');break;
+   case 'kind':S.kind[b.dataset.id]=b.dataset.v;break;
+   case 'kindCheck':S.kindDone=true;say('Feedback is shown under each agent.');break;
+   case 'go3':S.step=3;say('Step 3 of 4. Plan the practice.');break;
+   case 'act':S.acts[b.dataset.id]=!S.acts[b.dataset.id];break;
+   case 'planCheck':S.planDone=true;say('Feedback on your plan is shown below.');break;
+   case 'planRetry':S.planDone=false;break;
+   case 'go4':S.step=4;say('Step 4 of 4. Reply to Dana.');break;
+   case 'send':S.sent=true;S.step=5;say('Reply sent. Dana answered.');break;
+   case 'copy':(navigator.clipboard?navigator.clipboard.writeText(memoText()):Promise.reject()).then(()=>{$('copyMsg').textContent='Copied.'}).catch(()=>{$('copyMsg').textContent='Copy was blocked. Use the download instead.'});return;
+   case 'dl':{let u=URL.createObjectURL(new Blob([memoText()],{type:'text/plain'})),l=document.createElement('a');l.href=u;l.download='reply-to-dana.txt';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);return}
+   case 'restart':restart();return}
+  let fbAct=['q1Check','kindCheck','planCheck'].includes(a),actId=a==='act'?b.dataset.id:null;
+  render();
+  if(a.startsWith('go')||a==='send')$('area').focus();
+  else if(actId){let nb=scr.querySelector(`[data-a=act][data-id=${actId}]`);nb&&nb.focus()}
+  else if(a==='kind'){let nb=scr.querySelector(`[data-a=kind][data-id=${b.dataset.id}][data-v=${b.dataset.v}]`);nb&&nb.focus()}
+  else if(fbAct){let f=scr.querySelector('.fb,.item.ok,.item.no');f&&f.scrollIntoView({block:'nearest'})}});
+
+/* ================= 3D room (backdrop only) ================= */
+const stage=$('stage'),cv=$('world'),wrap=$('wrap');
+const DESK_Y=37.13,SCREEN={x:104.2,y0:43.35,y1:54.45,z0:-137.0,z1:-116.0};
+let renderer,scene,camera,enlarged=false,ready3d=false,flat=false;
+function init3D(){if(!window.THREE)return false;
+  try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true})}catch(e){return false}if(!renderer.getContext())return false;
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+  scene=new THREE.Scene();scene.background=new THREE.Color(0xe7eef2);camera=new THREE.PerspectiveCamera(42,1,.5,4000);
+  scene.add(new THREE.HemisphereLight(0xffffff,0xb9a58c,.95));let sun=new THREE.DirectionalLight(0xfff3e2,.75);sun.position.set(220,260,-60);scene.add(sun);
+  let fill=new THREE.PointLight(0xfff4e6,.45,260);fill.position.set(70,90,-110);scene.add(fill);
+  /* the camera looks at the monitor from the chair */
+  camera.position.set(SCREEN.x-30,48.6,-125.6);camera.lookAt(SCREEN.x,47.6,-125.6);
+  resize();new ResizeObserver(resize).observe(stage);return true}
+function loadRoom(){let l=new THREE.GLTFLoader();if(window.MeshoptDecoder)l.setMeshoptDecoder(MeshoptDecoder);
+  l.load('room.glb',g=>{let room=g.scene;scene.add(room);room.updateMatrixWorld(true);let silver=null;
+    room.traverse(o=>{if(!o.isMesh)return;let b=new THREE.Box3().setFromObject(o);
+      if(!silver&&o.material&&o.material.color&&o.material.color.getHex()===0xb8b8b8&&b.min.x>102&&b.max.x<109.5)silver=o.material;
+      if(b.min.x>=92.3&&b.min.y>=36.9&&b.min.z>=-143.8&&b.max.x<=98.4&&b.max.y<=37.8&&b.max.z<=-140.1)o.visible=false});
+    let cover=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.5),silver?silver.clone():new THREE.MeshStandardMaterial({color:0xb8b8b8}));cover.position.set(104.12,41.75,-126.5);cover.rotation.y=-Math.PI/2;scene.add(cover);
+    ready3d=true;$('loading').hidden=true;draw()},
+   x=>{if(x.total)$('prog').value=Math.round(x.loaded/x.total*100)},
+   ()=>goFlat())}
+function resize(){if(!renderer)return;let w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;
+  /* keep the whole monitor in view at any aspect ratio */
+  let need=Math.max(12/Math.tan(camera.fov*Math.PI/360),26/(2*Math.tan(camera.fov*Math.PI/360)*camera.aspect));camera.position.x=SCREEN.x-Math.max(30,need);
+  camera.updateProjectionMatrix();draw()}
+function draw(){if(!ready3d)return;renderer.render(scene,camera);updateGlue()}
+/* glue the HTML screen onto the monitor (projective transform) */
+function adj(m){return[m[4]*m[8]-m[5]*m[7],m[2]*m[7]-m[1]*m[8],m[1]*m[5]-m[2]*m[4],m[5]*m[6]-m[3]*m[8],m[0]*m[8]-m[2]*m[6],m[2]*m[3]-m[0]*m[5],m[3]*m[7]-m[4]*m[6],m[1]*m[6]-m[0]*m[7],m[0]*m[4]-m[1]*m[3]]}
+function mm(a,b){let c=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++){let s=0;for(let k=0;k<3;k++)s+=a[3*i+k]*b[3*k+j];c[3*i+j]=s}return c}
+function mv(m,v){return[m[0]*v[0]+m[1]*v[1]+m[2]*v[2],m[3]*v[0]+m[4]*v[1]+m[5]*v[2],m[6]*v[0]+m[7]*v[1]+m[8]*v[2]]}
+function basis(x1,y1,x2,y2,x3,y3,x4,y4){let m=[x1,x2,x3,y1,y2,y3,1,1,1],v=mv(adj(m),[x4,y4,1]);return mm(m,[v[0],0,0,0,v[1],0,0,0,v[2]])}
+function proj2(w,h,d){let t=mm(basis(...d),adj(basis(0,0,w,0,0,h,w,h)));for(let i=0;i<9;i++)t[i]/=t[8];return `matrix3d(${t[0]},${t[3]},0,${t[6]},${t[1]},${t[4]},0,${t[7]},0,0,1,0,${t[2]},${t[5]},0,${t[8]})`}
+function updateGlue(){if(flat)return;
+  if(enlarged||stage.clientWidth<700&&S&&S.step>0){wrap.classList.remove('off');wrap.classList.add('enlarged');wrap.style.transform='';return}
+  wrap.classList.remove('enlarged');if(!ready3d){wrap.classList.add('off');return}
+  let w=stage.clientWidth,h=stage.clientHeight,pts=[];
+  for(const p of [[SCREEN.y1,SCREEN.z0],[SCREEN.y1,SCREEN.z1],[SCREEN.y0,SCREEN.z0],[SCREEN.y0,SCREEN.z1]]){let v=new THREE.Vector3(SCREEN.x,p[0],p[1]).project(camera);pts.push((v.x+1)/2*w,(1-v.y)/2*h)}
+  wrap.classList.remove('off');wrap.style.transform=proj2(840,444,pts)}
+function setEnlarged(on){enlarged=on;$('viewBtn').textContent=on?'Show the room':'Enlarge screen';$('viewBtn').setAttribute('aria-pressed',on);updateGlue()}
+$('viewBtn').onclick=()=>setEnlarged(!enlarged);
+$('restartBtn').onclick=()=>{if(S.step===0||confirm('Start the case again? Your answers will be cleared.'))restart()};
+function toggleFS(){let fe=document.fullscreenElement||document.webkitFullscreenElement;if(fe){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
+  let req=stage.requestFullscreen||stage.webkitRequestFullscreen;if(!req){window.open(location.href,'_blank');return}
+  try{let p=req.call(stage);if(p&&p.catch)p.catch(()=>window.open(location.href,'_blank'))}catch(e){window.open(location.href,'_blank')}}
+$('fsBtn').onclick=toggleFS;
+function onFS(){let on=!!(document.fullscreenElement||document.webkitFullscreenElement);$('fsBtn').textContent=on?'Exit full screen':'Full screen';stage.classList.toggle('fs',on);if(on&&!enlarged)setEnlarged(true);setTimeout(resize,60)}
+document.addEventListener('fullscreenchange',onFS);document.addEventListener('webkitfullscreenchange',onFS);
+function restart(){S=fresh();setEnlarged(false);render()}
+function goFlat(){flat=true;stage.classList.add('flat');$('loading').hidden=true;cv.hidden=true;wrap.classList.remove('off','enlarged');wrap.style.transform=''}
+
+/* ================= Boot ================= */
+S=fresh();if(REDUCED)$('lab').classList.add('still');
+if(init3D()&&window.THREE.GLTFLoader)loadRoom();else goFlat();
+render();
+</script>
+</body>
+</html>
