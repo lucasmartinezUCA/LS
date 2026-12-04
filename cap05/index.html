@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Same Ten Minutes | EDU 500 Chapter 5</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;padding:0;background:transparent;font-family:"DM Sans",Arial,sans-serif}
+#lab{--gold:#cfaa65;--label:#206582;--title:#092f49;--text:#33444f;--muted:#5f7280;--line:#d9e6ea;--line2:#cbdce1;--tile:#eef4f5;--primary:#104f6d;--primary-h:#0b3d55;--ok-bg:#ecf8f3;--ok-line:#b7dfcb;--no-bg:#fcf0ee;--no-line:#efc9c2;--info-bg:#fbf5e6;--info-line:#ead6a5;
+  container-type:inline-size;color:var(--text);background:#fff;border:1px solid #d8e6ea;border-top:4px solid var(--gold);border-radius:16px;padding:clamp(18px,3vw,34px) clamp(16px,3vw,38px);margin:8px 0 28px;line-height:1.55;box-sizing:border-box}
+#lab *,#lab *:before,#lab *:after{box-sizing:border-box}
+#lab [hidden]{display:none!important}
+#lab button,#lab input,#lab textarea{font:inherit}
+#lab .seg button:disabled[aria-pressed=true],#lab .plan:disabled[aria-pressed=true]{opacity:1}
+#lab button{cursor:pointer}
+#lab button:disabled{opacity:.45;cursor:not-allowed}
+#lab button:focus-visible,#lab input:focus-visible,#lab textarea:focus-visible{outline:3px solid #c19a50;outline-offset:2px}
+#lab .head{max-width:80ch;margin-bottom:18px}
+#lab .kicker{display:block;font-size:.78rem;font-weight:700;letter-spacing:.09em;color:var(--label);margin-bottom:8px}
+#lab h3{font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.4rem,2.6vw,1.9rem);line-height:1.2;margin:0 0 8px;color:var(--title)}
+#lab .head p{margin:0;font-size:.98rem}
+#lab .note{font-size:.84rem!important;color:var(--muted);margin-top:6px!important}
+/* Stage */
+#lab .stage{position:relative;height:640px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(#eef3f6,#dfe7ec);overflow:hidden}
+#lab .stage.fs{height:100vh!important;border-radius:0;border:0}
+#lab .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#lab .tools{position:absolute;top:10px;right:10px;z-index:8;display:flex;gap:6px}
+#lab .tools button{font-size:.78rem;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:6px 13px}
+#lab .tools button[aria-pressed=true]{background:var(--primary);color:#fff;border-color:var(--primary)}
+#lab .tools button:hover{border-color:var(--primary);background:var(--tile)}
+#lab .loading{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:#eef3f6;color:var(--title);text-align:center}
+#lab .loading progress{width:220px;margin-top:8px}
+#lab .glue{position:absolute;left:0;top:0;transform-origin:0 0;z-index:4;overflow:hidden}
+#lab .glue.off{display:none}
+#lab .glue.enlarged{transform:none!important;width:100%;height:100%;padding-top:50px;background:#e9eff2;z-index:7}
+#lab .stage.flat{height:auto;padding:12px}
+#lab .stage.flat .glue{position:relative;transform:none!important;display:block}
+#lab .stage.flat .tools{display:none}
+/* Computer screen */
+#lab .screen{width:840px;height:444px;background:#f7f9fa;font-size:16px;line-height:1.45;display:flex;flex-direction:column}
+#lab .glue.enlarged .screen,#lab .stage.flat .screen{width:100%;height:100%}
+#lab .stage.flat .screen{height:auto;min-height:520px}
+#lab .osbar{display:flex;align-items:center;gap:10px;background:#0f2c40;color:#d6e6ef;font-size:12px;padding:4px 10px;flex:none}
+#lab .taskbar{flex:none;display:flex;gap:6px;align-items:center;background:#e4ecf0;border-top:1px solid var(--line2);padding:4px 8px;font-size:12px;min-height:30px}
+#lab .area{flex:1;overflow:auto;padding:14px 18px}
+#lab .osbar b{color:#fff}
+#lab .osbar .sp{flex:1}
+#lab .steps{display:flex;gap:4px}
+#lab .steps i{width:22px;height:5px;border-radius:3px;background:#ffffff33;display:block}
+#lab .steps i.on{background:var(--gold)}
+#lab .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--label)}
+#lab .h{font-family:Georgia,serif;font-size:21px;line-height:1.25;color:var(--title);margin:3px 0 8px}
+#lab p{margin:0 0 9px}
+#lab .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+#lab .btn{font-weight:700;font-size:14.5px;border-radius:8px;padding:8px 16px;border:1px solid var(--line2);background:#fff;color:var(--title)}
+#lab .btn:hover:not(:disabled){border-color:var(--primary);background:var(--tile)}
+#lab .btn.pri{background:var(--primary);border-color:var(--primary);color:#fff}
+#lab .btn.pri:hover:not(:disabled){background:var(--primary-h)}
+#lab .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+#lab .fb{border-radius:9px;padding:9px 12px;margin:8px 0;border:1px solid var(--line)}
+#lab .fb.ok{background:var(--ok-bg);border-color:var(--ok-line)}
+#lab .fb.no{background:var(--no-bg);border-color:var(--no-line)}
+#lab .fb.info{background:var(--info-bg);border-color:var(--info-line)}
+#lab .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+#lab .small{font-size:13px;color:var(--muted)}
+#lab label.opt{display:flex;gap:8px;align-items:flex-start;padding:4px 0}
+/* Email */
+#lab .mail{background:#fff;border:1px solid var(--line);border-radius:10px;max-width:640px}
+#lab .mail .mh{padding:10px 14px;border-bottom:1px solid var(--line);font-size:13.5px}
+#lab .mail .mh b{color:var(--title)}
+#lab .mail .mb{padding:12px 14px}
+/* Diagnose */
+#lab .item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+#lab .item .q{font-weight:600;color:var(--title);margin-bottom:6px}
+#lab .seg{display:flex;flex-wrap:wrap;gap:6px}
+#lab .seg button{font-size:13.5px;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:5px 12px}
+#lab .seg button[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:#fff}
+#lab .seg button small{font-weight:400;opacity:.8}
+#lab .item.ok{border-color:var(--ok-line);background:var(--ok-bg)}
+#lab .item.no{border-color:var(--no-line);background:var(--no-bg)}
+#lab .item .why{margin-top:6px;font-size:14px}
+/* Plans */
+#lab .plans{display:grid;gap:6px}
+#lab .plan{display:flex;gap:8px;align-items:flex-start;text-align:left;font-size:14px;background:#fff;border:1px solid var(--line2);border-radius:10px;padding:8px 10px;color:var(--text)}
+#lab .plan[aria-pressed=true]{border-color:var(--primary);box-shadow:0 0 0 2px #104f6d33;background:#f3f8fa}
+#lab .plan b{color:var(--title)}
+#lab .persona{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+#lab .avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none}
+#lab .quote{font-style:italic;border-left:3px solid var(--gold);padding:2px 0 2px 10px;margin:6px 0}
+/* Redesigned screen preview */
+#lab .after{background:#fff;border:2px solid #2f7fb5;border-radius:10px;padding:10px 12px;font-size:14px}
+#lab .after .t{font-weight:700;color:var(--title);margin-bottom:6px}
+#lab .after .wk{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+#lab .after table{border-collapse:collapse;font-size:13.5px}
+#lab .after td,#lab .after th{border:1px solid #cfe0ea;padding:3px 9px}
+#lab .after ol{margin:0;padding-left:20px}
+#lab .after li span{color:var(--muted);font-size:12.5px}
+#lab textarea{width:100%;min-height:62px;border:1px solid var(--line2);border-radius:8px;padding:8px;font-size:14.5px;resize:vertical}
+#lab .alt{margin-top:12px;font-size:.88rem}
+#lab .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@container (max-width:760px){
+  #lab .stage{height:clamp(520px,150cqw,760px)}
+  #lab .two,#lab .ngrid{grid-template-columns:1fr}
+  #lab .steps{display:none}
+  #lab .tools{gap:4px}
+  #lab .tools button{font-size:.72rem;padding:5px 9px}
+  #lab .after .wk{grid-template-columns:1fr}
+  #lab .area{padding:12px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  #lab .stage{height:calc(100svh - 24px)}
+  #lab .glue.enlarged{padding-top:38px}
+  #lab .tools button{font-size:.7rem;padding:4px 9px}
+}
+/* Evidence */
+#lab .ev{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#lab .ev .et{background:#eef4f5;padding:6px 12px;font-size:13px;font-weight:700;color:var(--title);border-bottom:1px solid var(--line)}
+#lab .ev .ec{padding:10px 12px;font-size:14.5px}
+#lab .qz{border:1px solid var(--line2);border-radius:8px;padding:8px 10px;margin-top:6px}
+#lab .qz div{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:14px}
+#lab .qz i{width:12px;height:12px;border:1.5px solid #8aa1ad;border-radius:50%;display:inline-block;flex:none}
+#lab .bub{background:#e6f1f7;border-radius:12px 12px 12px 3px;padding:8px 12px;margin:4px 0 8px;max-width:95%}
+#lab .cmp{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0;background:#fff}
+#lab .cmp th,#lab .cmp td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+#lab .cmp th{background:var(--tile);color:var(--title)}
+#lab .obs{margin:4px 0 0;font-size:14.5px}
+#lab .ngrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+#lab .nt{margin:0;display:flex;flex-direction:column}
+#lab .art{background:#fffdf8;border:1px solid #ece3cf;border-radius:8px;padding:10px;margin-bottom:8px;font-size:14px;flex:1}
+#lab .hl mark{background:#fff176;padding:1px 0}
+#lab .deco{display:flex;flex-direction:column;align-items:stretch}
+#lab .db{display:flex;gap:8px;align-items:center;border-radius:8px;padding:5px 8px;font-size:13.5px;font-family:"Trebuchet MS",Arial,sans-serif}
+#lab .dar{text-align:center;color:#c58b3a;font-size:13px;line-height:1.1}
+#lab .dg{width:100%;height:auto;max-height:190px;display:block;font-family:Arial,sans-serif}
+#lab .hand{font-family:Caveat,"Segoe Print","Bradley Hand",cursive;font-size:19px;color:#23324a;background:repeating-linear-gradient(#fffdf8 0 23px,#dde7f0 23px 24px);line-height:24px;padding:0 4px}
+#lab .hand u{text-decoration-thickness:2px}
+#lab .hand p{margin:0}
+@container (max-width:760px){#lab .ngrid{grid-template-columns:1fr}}
+#lab details.ref{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fbfdfd;font-size:14px}
+#lab details.ref summary{cursor:pointer;font-weight:700;color:var(--title)}
+#lab details.ref ul{margin:6px 0 2px;padding-left:20px}
+</style>
+</head>
+<body>
+<section id="lab">
+<div class="head">
+  <span class="kicker">Interactive 3D Lab · Chapter 5</span>
+  <h3>Case study: Same Ten Minutes</h3>
+  <p>Four agents studied the same short text for the same ten minutes. Look at their notes and decide which ones show real learning.</p>
+  <p class="note">About 6 minutes. No time limit. Nothing is submitted.</p>
+</div>
+<div class="stage" id="stage">
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div class="glue off" id="wrap"><div class="screen" id="screen" role="region" aria-label="Computer screen"></div></div>
+  <div class="tools"><button type="button" id="viewBtn" aria-pressed="false">Enlarge screen</button><button type="button" id="restartBtn">Restart</button><button type="button" id="fsBtn">Full screen</button></div>
+  <div class="loading" id="loading"><div><b>Preparing the room…</b><br><progress id="prog" max="100" value="0"></progress></div></div>
+</div>
+<div id="live" class="sr" aria-live="polite"></div>
+</section>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say=t=>{$('live').textContent=t};
+const REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= Content ================= */
+const TEXT=['Northline’s price has two parts.','The zone rate pays for the trip: farther zones need longer van routes, so they cost more.','The weight surcharge pays for handling: parcels over 5 kg need a second person to load them.','Express doubles only the zone rate, because an express parcel travels in its own early van.','Handling stays the same job, so the surcharge does not change.'];
+const textCard=()=>`<div class="ev"><div class="et">Study text · “Why our prices work the way they do”</div><div class="ec"><p style="margin:0">${TEXT.map(esc).join(' ')}</p></div></div>`;
+const ICON={truck:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="1" y="7" width="13" height="9" rx="1" fill="#e08a14"/><path d="M14 10h5l3 3v3h-8z" fill="#f2b35c"/><circle cx="6" cy="18" r="2" fill="#5b3a0c"/><circle cx="18" cy="18" r="2" fill="#5b3a0c"/></svg>',box:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><rect x="3" y="6" width="18" height="14" rx="1" fill="#c98a4a"/><path d="M3 10h18M12 6v14" stroke="#8c5a24" stroke-width="1.5"/></svg>',bolt:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="#e5b100"/></svg>',star:'<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m12 2 3 7 7 .6-5.4 4.6 1.7 7.3L12 17.8 5.7 21.5l1.7-7.3L2 9.6 9 9z" fill="#d66fb0"/></svg>'};
+const ART={
+ leo:`<p class="hl" style="margin:0"><mark>Northline’s price has two parts.</mark> <mark>The zone rate pays for the trip: farther zones need longer van routes, so they cost more.</mark> <mark>The weight surcharge pays for handling: parcels over 5 kg need a second person to load them.</mark> <mark>Express doubles only the zone rate, because an express parcel travels in its own early van.</mark> Handling stays the same job, <mark>so the surcharge does not change.</mark></p>`,
+ ravi:`<div class="deco">${[['star','#fde7f3','Northline’s price has two parts.'],['truck','#fff1dc','The zone rate pays for the trip.'],['box','#f3e6d8','The weight surcharge pays for handling.'],['bolt','#fff8cc','Express doubles only the zone rate.']].map((r,i)=>`${i?'<div class="dar" aria-hidden="true">↓</div>':''}<div class="db" style="background:${r[1]}">${ICON[r[0]]}<span>${r[2]}</span></div>`).join('')}</div>`,
+ sam:`<svg class="dg" viewBox="0 0 320 162" role="img" aria-label="Sam’s diagram: Price splits into Trip, paid by the zone rate, and Handling, paid by the weight surcharge. Express, its own early van, doubles the Trip part and does not change Handling."><defs><marker id="ah" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 8 4 0 8z" fill="#104f6d"/></marker><marker id="ah2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 8 4 0 8z" fill="#e08a14"/></marker></defs>
+  <rect x="125" y="4" width="70" height="24" rx="5" fill="#104f6d"/><text x="160" y="21" fill="#fff" font-size="13" font-weight="700" text-anchor="middle">Price</text>
+  <path d="M145 28 85 55M175 28 235 55" stroke="#104f6d" stroke-width="1.6" marker-end="url(#ah)"/>
+  <rect x="5" y="58" width="150" height="38" rx="5" fill="#e6f1f7" stroke="#2f7fb5"/><text x="80" y="74" font-size="12" font-weight="700" text-anchor="middle" fill="#092f49">TRIP → zone rate</text><text x="80" y="89" font-size="11" text-anchor="middle" fill="#33444f">farther = longer route</text>
+  <rect x="165" y="58" width="150" height="38" rx="5" fill="#ecf8f3" stroke="#23845f"/><text x="240" y="74" font-size="12" font-weight="700" text-anchor="middle" fill="#092f49">HANDLING → surcharge</text><text x="240" y="89" font-size="11" text-anchor="middle" fill="#33444f">over 5 kg: 2nd person</text>
+  <rect x="70" y="128" width="180" height="28" rx="5" fill="#fff4e2" stroke="#e08a14"/><text x="160" y="146" font-size="12" font-weight="700" text-anchor="middle" fill="#7a4b10">EXPRESS = own early van</text>
+  <path d="M115 128 90 100" stroke="#e08a14" stroke-width="1.8" marker-end="url(#ah2)"/><text x="78" y="120" font-size="13" font-weight="700" fill="#7a4b10" text-anchor="end">×2</text>
+  <path d="M205 128 230 100" stroke="#9aa8b0" stroke-width="1.6" stroke-dasharray="4 3"/><text x="226" y="121" font-size="11" fill="#5f7280">no change</text></svg>`,
+ kim:`<div class="hand"><p>Why only the trip doubles: express = its own early van → the <u>trip</u> costs twice.</p><p>Handling is the same job → surcharge stays.</p><p>Try: 12 kg, express, zone B → trip 8×2 = 16, handling 7×2 = 14 → 30 ✓</p><p>?? If it has its own van, why does a farther zone still cost more? Not sure yet.</p></div>`
+};
+const NOTES=[
+ {id:'leo',n:'Leo',c:'#9a5a12',what:'Highlighted the text',a:'kept',why:'Highlighting can involve choosing what matters, but when almost everything is marked, nothing was selected. The text now looks familiar, yet its form has not changed.'},
+ {id:'ravi',n:'Ravi',c:'#23845f',what:'Made a visual summary',a:'kept',why:'It looks like a diagram, but it is the text’s sentences in boxes, in the same order, with icons. No relationship was added; the visual work went into layout and decoration.'},
+ {id:'sam',n:'Sam',c:'#2f7fb5',what:'Drew a diagram',a:'trans',why:'Sam reorganized the text into the two parts of the price and showed what express changes and what it does not. The diagram shows a structure the paragraph only describes: a visual that adds meaning.'},
+ {id:'kim',n:'Kim',c:'#7b4fa0',what:'Explained it to herself',a:'trans',why:'Kim explained why, applied the idea to a new order and noticed a question she cannot answer yet. That doubt is useful: explaining revealed a gap that rereading would have hidden.'}
+];
+const JUDGE=[['kept','Kept the text’s form'],['trans','Transformed the content']];
+const Q2=[
+ ['a','Reread the text twice and highlight the key ideas, since the topic is still too new for anything harder.','no','This keeps them exposed to the text without transforming it. Being new is a reason to support the processing, not to skip it.'],
+ ['b','Complete a partly drawn diagram, with Trip and Handling given, and write why express changes only one part.','ok','Correct. The frame reduces demands that new hires cannot yet manage, but they still decide the relationships and explain them. The support helps without doing the thinking for them.'],
+ ['c','Draw their own diagram on a blank page and explain it, since more freedom always means more generative learning.','no','With little prior knowledge, a blank page can turn into trial and error and an incomplete diagram. Generative tasks for novices work better with some structure.'],
+ ['d','Study Sam’s finished diagram and copy it neatly, since it already shows all of the right relationships.','no','A good diagram can help comprehension, but copying it skips the decisions Sam made. The support would do the processing the new hires are supposed to do.']
+];
+/* ================= State ================= */
+let S;
+function fresh(){return{step:0,judge:{},judgeDone:false,q2:null,q2Done:false,memo:'',sent:false}}
+const STEP_NAMES=['Email','Four sets of notes','New hires','Reply'];
+
+/* ================= Screen ================= */
+const scr=$('screen');
+function render(){
+  let st=S.step,dots=STEP_NAMES.map((_,i)=>`<i class="${i<=st?'on':''}"></i>`).join('');
+  let body={0:emailView,1:notesView,2:hireView,3:replyView,4:doneView}[st]();
+  let keep=$('area')?$('area').scrollTop:0,same=S._last===st;S._last=st;
+  let apps=['Mail'].concat(st>=1?['Northline Academy']:[]);
+  scr.innerHTML=`<div class="osbar"><b>Focus Room</b><span>${st===0?'Case study · New message':st<4?`Case study · Step ${st} of 3 · ${STEP_NAMES[st]}`:'Case study · Done'}</span><span class="sp"></span><span class="steps" aria-hidden="true">${dots}</span></div>
+   <div class="area" id="area" tabindex="-1">${body}</div>
+   <div class="taskbar"><span class="small">Study computer</span><span class="small">· Open apps: ${apps.join(', ')}</span></div>`;
+  if(same)$('area').scrollTop=keep;else $('area').scrollTop=0;
+  bind();updateGlue()}
+function emailView(){return `<div class="mail"><div class="mh"><b>From:</b> Dana Ruiz, Learning Design Lead<br><b>Subject:</b> Who learned from the study text?</div><div class="mb">
+  <p>Hi again,</p><p>Before the practice counter, new agents now get a short text on <b>why</b> our prices work the way they do. Four agents studied it for the same 10 minutes, and I’ve attached their notes.</p>
+  <p>My manager liked Leo’s and Ravi’s notes best: “Look how much effort they put in!” Can you tell us which notes show real learning?</p><p>Thanks,<br>Dana</p></div></div>
+  <div class="row"><button class="btn pri" data-a="go1">Open the notes</button></div>`}
+function radios(name,opts,cur,done){return `<fieldset style="border:0;padding:0;margin:0"><legend class="sr">Choose one answer</legend>${opts.map(o=>`<label class="opt card" style="margin-bottom:6px"><input type="radio" name="${name}" value="${o[0]}" ${cur===o[0]?'checked':''} ${done?'disabled':''}> ${esc(o[1])}</label>`).join('')}</fieldset>`}
+function notesView(){let all=NOTES.every(g=>S.judge[g.id]);
+  let cards=NOTES.map(g=>{let v=S.judge[g.id],cls=S.judgeDone?(v===g.a?'ok':'no'):'';
+    return `<div class="item nt ${cls}"><div class="persona" style="margin-bottom:6px"><span class="avatar" style="background:${g.c}" aria-hidden="true">${g.n[0]}</span><div><b style="color:var(--title)">${g.n}</b> <span class="small">${g.what}</span></div></div><div class="art">${ART[g.id]}</div>
+     <div class="seg" role="group" aria-label="${g.n}’s notes">${JUDGE.map(k=>`<button data-a="judge" data-id="${g.id}" data-v="${k[0]}" aria-pressed="${v===k[0]}" ${S.judgeDone?'disabled':''}>${k[1]}</button>`).join('')}</div>
+     ${S.judgeDone?`<div class="why">${v===g.a?'':'<b>Not quite.</b> '}${esc(g.why)}</div>`:''}</div>`}).join('');
+  return `<div class="k">Step 1</div><div class="h">Same text, same 10 minutes. Did each agent keep the text’s form or transform it?</div>${textCard()}<div class="ngrid">${cards}</div>
+   ${S.judgeDone?`<div class="fb info">Leo and Ravi worked as long as Sam and Kim, and their notes look neater. Effort and appearance are not the test: what matters is whether the content was transformed. Ravi and Sam both made a visual, but only one of them added relationships.</div><div class="row"><button class="btn pri" data-a="go2">Continue</button></div>`:`<div class="row"><button class="btn pri" data-a="judgeCheck" ${all?'':'disabled'}>Check</button>${all?'':'<span class="small">Decide for all four first.</span>'}</div>`}`}
+function hireView(){let fb='';if(S.q2Done){let o=Q2.find(x=>x[0]===S.q2);fb=`<div class="fb ${o[2]}">${esc(o[3])}</div>${o[2]==='ok'?'':`<div class="fb ok"><b>The best answer:</b> ${esc(Q2[1][1])}</div>`}<div class="fb info">Agents with years of experience could start from a blank page or from “why?” questions. For them, the ready-made frame would be unnecessary.</div><div class="row"><button class="btn pri" data-a="go3">Continue: reply to Dana</button></div>`}
+  return `<div class="k">Step 2</div><div class="h">Next month, new hires who have never priced a parcel will study the same text. Which task should they get?</div>${radios('q2',Q2,S.q2,S.q2Done)}
+   ${fb}${S.q2Done?'':`<div class="row"><button class="btn pri" data-a="q2Check" ${S.q2?'':'disabled'}>Check</button></div>`}`}
+function replyView(){let ok=S.memo.trim().length>10;
+  return `<div class="k">Step 3</div><div class="h">Reply to Dana.</div><div class="mail" style="max-width:none"><div class="mh"><b>To:</b> Dana Ruiz<br><b>Subject:</b> Re: Who learned from the study text?</div><div class="mb">
+   <label for="mMemo"><b>In two or three sentences:</b> which notes show learning, and what should new agents do with the text next time?</label><textarea id="mMemo" data-m="memo">${esc(S.memo)}</textarea></div></div>
+   <div class="row"><button class="btn pri" data-a="send" ${ok?'':'disabled'} id="sendBtn">Send reply</button></div>`}
+function doneView(){return `<div class="two"><div><div class="mail"><div class="mh"><b>From:</b> Dana Ruiz<br><b>Subject:</b> Re: Re: Who learned from the study text?</div><div class="mb"><p>Thanks! We’ll stop judging notes by how long or neat they are. New hires will complete a partly drawn diagram and explain why express changes only the trip. Experienced agents can start from a blank page.</p><p>Dana</p></div></div>
+   <div class="row"><button class="btn" data-a="copy">Copy my reply</button><button class="btn" data-a="dl">Download my reply (.txt)</button><button class="btn" data-a="restart">Start again</button></div><div id="copyMsg" class="small" role="status"></div></div>
+   <div class="card"><div class="k">What this case shows</div><ul style="margin:6px 0 0;padding-left:20px"><li>Learning depends on what learners do with information, not on time or visible effort: the same 10 minutes produced very different notes.</li><li>No strategy is generative by name. A diagram can reorganize relationships or just rearrange sentences, and highlighting everything selects nothing. A visual helps when it shows a relationship the words alone do not.</li><li>Generative tasks can be structured. Novices may need a partial frame, as long as the support does not do the thinking for them.</li></ul>
+   <p class="small" style="margin-top:10px">Credits: room model “workroom/study/room” by MrdT, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adapted for this activity.</p></div></div>`}
+function memoText(){return `Re: Who learned from the study text?\n\n${S.memo}\n\nMy judgment: ${NOTES.map(g=>`${g.n}: ${(JUDGE.find(k=>k[0]===S.judge[g.id])||['','?'])[1]}`).join('; ')}\nTask for new hires: ${(Q2.find(o=>o[0]===S.q2)||['','—'])[1]}\n`}
+
+function bind(){
+  scr.querySelectorAll('input[name=q2]').forEach(e=>e.onchange=()=>{S.q2=e.value;render()});
+  scr.querySelectorAll('[data-m]').forEach(t=>t.oninput=()=>{S.memo=t.value;$('sendBtn').disabled=S.memo.trim().length<=10})}
+scr.addEventListener('click',e=>{
+  let b=e.target.closest('[data-a]');if(!b||b.disabled)return;let a=b.dataset.a;
+  switch(a){
+   case 'go1':S.step=1;setEnlarged(true);say('Step 1 of 3. Four sets of notes.');break;
+   case 'judge':S.judge[b.dataset.id]=b.dataset.v;break;
+   case 'judgeCheck':S.judgeDone=true;say('Feedback is shown under each set of notes.');break;
+   case 'go2':S.step=2;say('Step 2 of 3. New hires.');break;
+   case 'q2Check':S.q2Done=true;say('Feedback is shown below the question.');break;
+   case 'go3':S.step=3;say('Step 3 of 3. Reply to Dana.');break;
+   case 'send':S.sent=true;S.step=4;say('Reply sent. Dana answered.');break;
+   case 'copy':(navigator.clipboard?navigator.clipboard.writeText(memoText()):Promise.reject()).then(()=>{$('copyMsg').textContent='Copied.'}).catch(()=>{$('copyMsg').textContent='Copy was blocked. Use the download instead.'});return;
+   case 'dl':{let u=URL.createObjectURL(new Blob([memoText()],{type:'text/plain'})),l=document.createElement('a');l.href=u;l.download='reply-to-dana.txt';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);return}
+   case 'restart':restart();return}
+  render();
+  if(a.startsWith('go')||a==='send')$('area').focus();
+  else if(a==='judge'){let nb=scr.querySelector(`[data-a=judge][data-id=${b.dataset.id}][data-v=${b.dataset.v}]`);nb&&nb.focus()}
+  else if(a.endsWith('Check')){let f=scr.querySelector('.fb,.item.ok,.item.no');f&&f.scrollIntoView({block:'nearest'})}});
+
+/* ================= 3D room (backdrop only) ================= */
+const stage=$('stage'),cv=$('world'),wrap=$('wrap');
+const DESK_Y=37.13,SCREEN={x:104.2,y0:43.35,y1:54.45,z0:-137.0,z1:-116.0};
+let renderer,scene,camera,enlarged=false,ready3d=false,flat=false;
+function init3D(){if(!window.THREE)return false;
+  try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true})}catch(e){return false}if(!renderer.getContext())return false;
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+  scene=new THREE.Scene();scene.background=new THREE.Color(0xe7eef2);camera=new THREE.PerspectiveCamera(42,1,.5,4000);
+  scene.add(new THREE.HemisphereLight(0xffffff,0xb9a58c,.95));let sun=new THREE.DirectionalLight(0xfff3e2,.75);sun.position.set(220,260,-60);scene.add(sun);
+  let fill=new THREE.PointLight(0xfff4e6,.45,260);fill.position.set(70,90,-110);scene.add(fill);
+  /* the camera looks at the monitor from the chair */
+  camera.position.set(SCREEN.x-30,48.6,-125.6);camera.lookAt(SCREEN.x,47.6,-125.6);
+  resize();new ResizeObserver(resize).observe(stage);return true}
+function loadRoom(){let l=new THREE.GLTFLoader();if(window.MeshoptDecoder)l.setMeshoptDecoder(MeshoptDecoder);
+  l.load('room.glb',g=>{let room=g.scene;scene.add(room);room.updateMatrixWorld(true);let silver=null;
+    room.traverse(o=>{if(!o.isMesh)return;let b=new THREE.Box3().setFromObject(o);
+      if(!silver&&o.material&&o.material.color&&o.material.color.getHex()===0xb8b8b8&&b.min.x>102&&b.max.x<109.5)silver=o.material;
+      if(b.min.x>=92.3&&b.min.y>=36.9&&b.min.z>=-143.8&&b.max.x<=98.4&&b.max.y<=37.8&&b.max.z<=-140.1)o.visible=false});
+    let cover=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.5),silver?silver.clone():new THREE.MeshStandardMaterial({color:0xb8b8b8}));cover.position.set(104.12,41.75,-126.5);cover.rotation.y=-Math.PI/2;scene.add(cover);
+    ready3d=true;$('loading').hidden=true;draw()},
+   x=>{if(x.total)$('prog').value=Math.round(x.loaded/x.total*100)},
+   ()=>goFlat())}
+function resize(){if(!renderer)return;let w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;
+  /* keep the whole monitor in view at any aspect ratio */
+  let need=Math.max(12/Math.tan(camera.fov*Math.PI/360),26/(2*Math.tan(camera.fov*Math.PI/360)*camera.aspect));camera.position.x=SCREEN.x-Math.max(30,need);
+  camera.updateProjectionMatrix();draw()}
+function draw(){if(!ready3d)return;renderer.render(scene,camera);updateGlue()}
+/* glue the HTML screen onto the monitor (projective transform) */
+function adj(m){return[m[4]*m[8]-m[5]*m[7],m[2]*m[7]-m[1]*m[8],m[1]*m[5]-m[2]*m[4],m[5]*m[6]-m[3]*m[8],m[0]*m[8]-m[2]*m[6],m[2]*m[3]-m[0]*m[5],m[3]*m[7]-m[4]*m[6],m[1]*m[6]-m[0]*m[7],m[0]*m[4]-m[1]*m[3]]}
+function mm(a,b){let c=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++){let s=0;for(let k=0;k<3;k++)s+=a[3*i+k]*b[3*k+j];c[3*i+j]=s}return c}
+function mv(m,v){return[m[0]*v[0]+m[1]*v[1]+m[2]*v[2],m[3]*v[0]+m[4]*v[1]+m[5]*v[2],m[6]*v[0]+m[7]*v[1]+m[8]*v[2]]}
+function basis(x1,y1,x2,y2,x3,y3,x4,y4){let m=[x1,x2,x3,y1,y2,y3,1,1,1],v=mv(adj(m),[x4,y4,1]);return mm(m,[v[0],0,0,0,v[1],0,0,0,v[2]])}
+function proj2(w,h,d){let t=mm(basis(...d),adj(basis(0,0,w,0,0,h,w,h)));for(let i=0;i<9;i++)t[i]/=t[8];return `matrix3d(${t[0]},${t[3]},0,${t[6]},${t[1]},${t[4]},0,${t[7]},0,0,1,0,${t[2]},${t[5]},0,${t[8]})`}
+function updateGlue(){if(flat)return;
+  if(enlarged||stage.clientWidth<700&&S&&S.step>0){wrap.classList.remove('off');wrap.classList.add('enlarged');wrap.style.transform='';return}
+  wrap.classList.remove('enlarged');if(!ready3d){wrap.classList.add('off');return}
+  let w=stage.clientWidth,h=stage.clientHeight,pts=[];
+  for(const p of [[SCREEN.y1,SCREEN.z0],[SCREEN.y1,SCREEN.z1],[SCREEN.y0,SCREEN.z0],[SCREEN.y0,SCREEN.z1]]){let v=new THREE.Vector3(SCREEN.x,p[0],p[1]).project(camera);pts.push((v.x+1)/2*w,(1-v.y)/2*h)}
+  wrap.classList.remove('off');wrap.style.transform=proj2(840,444,pts)}
+function setEnlarged(on){enlarged=on;$('viewBtn').textContent=on?'Show the room':'Enlarge screen';$('viewBtn').setAttribute('aria-pressed',on);updateGlue()}
+$('viewBtn').onclick=()=>setEnlarged(!enlarged);
+$('restartBtn').onclick=()=>{if(S.step===0||confirm('Start the case again? Your answers will be cleared.'))restart()};
+function toggleFS(){let fe=document.fullscreenElement||document.webkitFullscreenElement;if(fe){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
+  let req=stage.requestFullscreen||stage.webkitRequestFullscreen;if(!req){window.open(location.href,'_blank');return}
+  try{let p=req.call(stage);if(p&&p.catch)p.catch(()=>window.open(location.href,'_blank'))}catch(e){window.open(location.href,'_blank')}}
+$('fsBtn').onclick=toggleFS;
+function onFS(){let on=!!(document.fullscreenElement||document.webkitFullscreenElement);$('fsBtn').textContent=on?'Exit full screen':'Full screen';stage.classList.toggle('fs',on);if(on&&!enlarged)setEnlarged(true);setTimeout(resize,60)}
+document.addEventListener('fullscreenchange',onFS);document.addEventListener('webkitfullscreenchange',onFS);
+function restart(){S=fresh();setEnlarged(false);render()}
+function goFlat(){flat=true;stage.classList.add('flat');$('loading').hidden=true;cv.hidden=true;wrap.classList.remove('off','enlarged');wrap.style.transform=''}
+
+/* ================= Boot ================= */
+S=fresh();if(REDUCED)$('lab').classList.add('still');
+if(init3D()&&window.THREE.GLTFLoader)loadRoom();else goFlat();
+render();
+</script>
+</body>
+</html>
