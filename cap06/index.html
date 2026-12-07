@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rereading Wins? | EDU 500 Chapter 6</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/libs/meshopt_decoder.js"></script>
+<style>
+html,body{margin:0;padding:0;background:transparent;font-family:"DM Sans",Arial,sans-serif}
+#lab{--gold:#cfaa65;--label:#206582;--title:#092f49;--text:#33444f;--muted:#5f7280;--line:#d9e6ea;--line2:#cbdce1;--tile:#eef4f5;--primary:#104f6d;--primary-h:#0b3d55;--ok-bg:#ecf8f3;--ok-line:#b7dfcb;--no-bg:#fcf0ee;--no-line:#efc9c2;--info-bg:#fbf5e6;--info-line:#ead6a5;
+  container-type:inline-size;color:var(--text);background:#fff;border:1px solid #d8e6ea;border-top:4px solid var(--gold);border-radius:16px;padding:clamp(18px,3vw,34px) clamp(16px,3vw,38px);margin:8px 0 28px;line-height:1.55;box-sizing:border-box}
+#lab *,#lab *:before,#lab *:after{box-sizing:border-box}
+#lab [hidden]{display:none!important}
+#lab button,#lab input,#lab textarea{font:inherit}
+#lab .seg button:disabled[aria-pressed=true],#lab .plan:disabled[aria-pressed=true]{opacity:1}
+#lab button{cursor:pointer}
+#lab button:disabled{opacity:.45;cursor:not-allowed}
+#lab button:focus-visible,#lab input:focus-visible,#lab textarea:focus-visible{outline:3px solid #c19a50;outline-offset:2px}
+#lab .head{max-width:80ch;margin-bottom:18px}
+#lab .kicker{display:block;font-size:.78rem;font-weight:700;letter-spacing:.09em;color:var(--label);margin-bottom:8px}
+#lab h3{font-family:Georgia,"Times New Roman",serif;font-size:clamp(1.4rem,2.6vw,1.9rem);line-height:1.2;margin:0 0 8px;color:var(--title)}
+#lab .head p{margin:0;font-size:.98rem}
+#lab .note{font-size:.84rem!important;color:var(--muted);margin-top:6px!important}
+/* Stage */
+#lab .stage{position:relative;height:640px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(#eef3f6,#dfe7ec);overflow:hidden}
+#lab .stage.fs{height:100vh!important;border-radius:0;border:0}
+#lab .stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#lab .tools{position:absolute;top:10px;right:10px;z-index:8;display:flex;gap:6px}
+#lab .tools button{font-size:.78rem;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:6px 13px}
+#lab .tools button[aria-pressed=true]{background:var(--primary);color:#fff;border-color:var(--primary)}
+#lab .tools button:hover{border-color:var(--primary);background:var(--tile)}
+#lab .loading{position:absolute;inset:0;z-index:9;display:grid;place-items:center;background:#eef3f6;color:var(--title);text-align:center}
+#lab .loading progress{width:220px;margin-top:8px}
+#lab .glue{position:absolute;left:0;top:0;transform-origin:0 0;z-index:4;overflow:hidden}
+#lab .glue.off{display:none}
+#lab .glue.enlarged{transform:none!important;width:100%;height:100%;padding-top:50px;background:#e9eff2;z-index:7}
+#lab .stage.flat{height:auto;padding:12px}
+#lab .stage.flat .glue{position:relative;transform:none!important;display:block}
+#lab .stage.flat .tools{display:none}
+/* Computer screen */
+#lab .screen{width:840px;height:444px;background:#f7f9fa;font-size:16px;line-height:1.45;display:flex;flex-direction:column}
+#lab .glue.enlarged .screen,#lab .stage.flat .screen{width:100%;height:100%}
+#lab .stage.flat .screen{height:auto;min-height:520px}
+#lab .osbar{display:flex;align-items:center;gap:10px;background:#0f2c40;color:#d6e6ef;font-size:12px;padding:4px 10px;flex:none}
+#lab .taskbar{flex:none;display:flex;gap:6px;align-items:center;background:#e4ecf0;border-top:1px solid var(--line2);padding:4px 8px;font-size:12px;min-height:30px}
+#lab .area{flex:1;overflow:auto;padding:14px 18px}
+#lab .osbar b{color:#fff}
+#lab .osbar .sp{flex:1}
+#lab .steps{display:flex;gap:4px}
+#lab .steps i{width:22px;height:5px;border-radius:3px;background:#ffffff33;display:block}
+#lab .steps i.on{background:var(--gold)}
+#lab .k{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--label)}
+#lab .h{font-family:Georgia,serif;font-size:21px;line-height:1.25;color:var(--title);margin:3px 0 8px}
+#lab p{margin:0 0 9px}
+#lab .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
+#lab .btn{font-weight:700;font-size:14.5px;border-radius:8px;padding:8px 16px;border:1px solid var(--line2);background:#fff;color:var(--title)}
+#lab .btn:hover:not(:disabled){border-color:var(--primary);background:var(--tile)}
+#lab .btn.pri{background:var(--primary);border-color:var(--primary);color:#fff}
+#lab .btn.pri:hover:not(:disabled){background:var(--primary-h)}
+#lab .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+#lab .fb{border-radius:9px;padding:9px 12px;margin:8px 0;border:1px solid var(--line)}
+#lab .fb.ok{background:var(--ok-bg);border-color:var(--ok-line)}
+#lab .fb.no{background:var(--no-bg);border-color:var(--no-line)}
+#lab .fb.info{background:var(--info-bg);border-color:var(--info-line)}
+#lab .two{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+#lab .small{font-size:13px;color:var(--muted)}
+#lab label.opt{display:flex;gap:8px;align-items:flex-start;padding:4px 0}
+/* Email */
+#lab .mail{background:#fff;border:1px solid var(--line);border-radius:10px;max-width:640px}
+#lab .mail .mh{padding:10px 14px;border-bottom:1px solid var(--line);font-size:13.5px}
+#lab .mail .mh b{color:var(--title)}
+#lab .mail .mb{padding:12px 14px}
+/* Diagnose */
+#lab .item{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+#lab .item .q{font-weight:600;color:var(--title);margin-bottom:6px}
+#lab .seg{display:flex;flex-wrap:wrap;gap:6px}
+#lab .seg button{font-size:13.5px;font-weight:700;color:var(--title);background:#fff;border:1px solid var(--line2);border-radius:999px;padding:5px 12px}
+#lab .seg button[aria-pressed=true]{background:var(--primary);border-color:var(--primary);color:#fff}
+#lab .seg button small{font-weight:400;opacity:.8}
+#lab .item.ok{border-color:var(--ok-line);background:var(--ok-bg)}
+#lab .item.no{border-color:var(--no-line);background:var(--no-bg)}
+#lab .item .why{margin-top:6px;font-size:14px}
+/* Plans */
+#lab .plans{display:grid;gap:6px}
+#lab .plan{display:flex;gap:8px;align-items:flex-start;text-align:left;font-size:14px;background:#fff;border:1px solid var(--line2);border-radius:10px;padding:8px 10px;color:var(--text)}
+#lab .plan[aria-pressed=true]{border-color:var(--primary);box-shadow:0 0 0 2px #104f6d33;background:#f3f8fa}
+#lab .plan b{color:var(--title)}
+#lab .persona{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+#lab .avatar{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;flex:none}
+#lab .quote{font-style:italic;border-left:3px solid var(--gold);padding:2px 0 2px 10px;margin:6px 0}
+/* Redesigned screen preview */
+#lab .after{background:#fff;border:2px solid #2f7fb5;border-radius:10px;padding:10px 12px;font-size:14px}
+#lab .after .t{font-weight:700;color:var(--title);margin-bottom:6px}
+#lab .after .wk{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start}
+#lab .after table{border-collapse:collapse;font-size:13.5px}
+#lab .after td,#lab .after th{border:1px solid #cfe0ea;padding:3px 9px}
+#lab .after ol{margin:0;padding-left:20px}
+#lab .after li span{color:var(--muted);font-size:12.5px}
+#lab textarea{width:100%;min-height:62px;border:1px solid var(--line2);border-radius:8px;padding:8px;font-size:14.5px;resize:vertical}
+#lab .alt{margin-top:12px;font-size:.88rem}
+#lab .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@container (max-width:760px){
+  #lab .stage{height:clamp(520px,150cqw,760px)}
+  #lab .two{grid-template-columns:1fr}
+  #lab .steps{display:none}
+  #lab .tools{gap:4px}
+  #lab .tools button{font-size:.72rem;padding:5px 9px}
+  #lab .after .wk{grid-template-columns:1fr}
+  #lab .area{padding:12px}
+}
+@media (orientation:landscape) and (max-height:560px){
+  #lab .stage{height:calc(100svh - 24px)}
+  #lab .glue.enlarged{padding-top:38px}
+  #lab .tools button{font-size:.7rem;padding:4px 9px}
+}
+/* Evidence */
+#lab .ev{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+#lab .ev .et{background:#eef4f5;padding:6px 12px;font-size:13px;font-weight:700;color:var(--title);border-bottom:1px solid var(--line)}
+#lab .ev .ec{padding:10px 12px;font-size:14.5px}
+#lab .qz{border:1px solid var(--line2);border-radius:8px;padding:8px 10px;margin-top:6px}
+#lab .qz div{display:flex;gap:6px;align-items:center;color:var(--muted);font-size:14px}
+#lab .qz i{width:12px;height:12px;border:1.5px solid #8aa1ad;border-radius:50%;display:inline-block;flex:none}
+#lab .bub{background:#e6f1f7;border-radius:12px 12px 12px 3px;padding:8px 12px;margin:4px 0 8px;max-width:95%}
+#lab .cmp{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0;background:#fff}
+#lab .cmp th,#lab .cmp td{border:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+#lab .cmp th{background:var(--tile);color:var(--title)}
+#lab .obs{margin:4px 0 0;font-size:14.5px}
+#lab .chart{display:grid;grid-template-columns:1fr 1fr;gap:14px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 12px 6px}
+#lab .bb{height:170px;display:flex;align-items:flex-end;justify-content:center;gap:10px;border-bottom:2px solid #9fb3bd}
+#lab .bar{width:46px;position:relative;border-radius:5px 5px 0 0;transition:height .6s ease}
+#lab .bar span{position:absolute;top:-21px;left:50%;transform:translateX(-50%);font-weight:700;font-size:14px;color:var(--title)}
+#lab .bar.a,#lab .lg i.a{background:#c9a14f}
+#lab .bar.b,#lab .lg i.b{background:#2f7fb5}
+#lab .nt{align-self:center;color:var(--muted);font-size:13px;border:1px dashed var(--line2);border-radius:8px;padding:18px 10px;text-align:center}
+#lab .bl{text-align:center;font-size:13px;font-weight:700;color:var(--title);padding-top:5px}
+#lab .lg{display:flex;gap:14px;justify-content:center;font-size:13px;margin-top:6px;color:var(--text)}
+#lab .lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#lab label.opt.card{margin-bottom:6px;padding:7px 10px}
+#lab .rr{background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px}
+#lab .rr.ok{background:var(--ok-bg);border-color:var(--ok-line)}
+#lab .rr.no{background:var(--no-bg);border-color:var(--no-line)}
+#lab .rt{font-weight:700;color:var(--title);font-size:14.5px;margin-bottom:5px}
+#lab .rr .seg button{font-weight:600;text-align:left;border-radius:10px}
+#lab .rc{font-size:14.5px}
+@media (prefers-reduced-motion:reduce){#lab .bar{transition:none}}
+/* phones: the screen grows with its content, so nothing scrolls inside it */
+#lab .stage.grow{height:auto!important;min-height:520px}
+#lab .stage.grow .glue.enlarged{position:relative;height:auto}
+#lab .stage.grow .screen{height:auto;min-height:470px}
+#lab .stage.grow .area{overflow:visible}
+#lab details.ref{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fbfdfd;font-size:14px}
+#lab details.ref summary{cursor:pointer;font-weight:700;color:var(--title)}
+#lab details.ref ul{margin:6px 0 2px;padding-left:20px}
+</style>
+</head>
+<body>
+<section id="lab">
+<div class="head">
+  <span class="kicker">Interactive 3D Lab · Chapter 6</span>
+  <h3>Case study: Rereading Wins?</h3>
+  <p>A pilot suggests that rereading beats recall practice. Look at the results again and help design a better routine.</p>
+  <p class="note">About 5 minutes. No time limit. Nothing is submitted.</p>
+</div>
+<div class="stage" id="stage">
+  <canvas id="world" aria-hidden="true"></canvas>
+  <div class="glue off" id="wrap"><div class="screen" id="screen" role="region" aria-label="Computer screen"></div></div>
+  <div class="tools"><button type="button" id="viewBtn" aria-pressed="false">Enlarge screen</button><button type="button" id="restartBtn">Restart</button><button type="button" id="fsBtn">Full screen</button></div>
+  <div class="loading" id="loading"><div><b>Preparing the room…</b><br><progress id="prog" max="100" value="0"></progress></div></div>
+</div>
+<div id="live" class="sr" aria-live="polite"></div>
+</section>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const say=t=>{$('live').textContent=t};
+const REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ================= Content ================= */
+const RES={now:{a:82,b:70},week:{a:41,b:63}};
+const Q1=[
+ ['a','How each group does on the same test a week later.','ok','Right. The goal is pricing weeks from now, so the test that matters is the delayed one.'],
+ ['b','Which group enjoyed the session more and felt more confident.','no','Confidence after rereading is usually high, but feeling sure is not evidence of what will last.'],
+ ['c','Whether Group B would score higher with ten more questions that day.','no','More questions in the same session would still be judged by a test right after study.']
+];
+const ROWS=[
+ {id:'when',t:'When do agents try to recall?',o:[
+   ['w1','Five quizzes in a row, right after the first explanation','no','Too early and all at once: before they understand the rules, most attempts fail, and repeating them the same day is not spacing.'],
+   ['w2','After the worked example, then again 2 days and 1 week later','ok','First build the understanding, then recall it after growing gaps. That is when retrieval slows forgetting.'],
+   ['w3','Only once, the day before the final check','no','One attempt right before the check is cramming, not practice spread over time.']]},
+ {id:'what',t:'What do they recall?',o:[
+   ['q1','The definition of each pricing rule','no','Definitions stabilize terms, but at the counter agents must price orders. Practice what they will need to do.'],
+   ['q2','New customer requests, priced from memory, naming the rules used','ok','Recalling in the form they will use it supports transfer to new orders, not just to the same questions.'],
+   ['q3','The right rule, picked from four options','no','Picking from options is recognition: the answer is on the screen. It asks for little reconstruction.']]},
+ {id:'after',t:'What happens after each attempt?',o:[
+   ['a1','Nothing: the attempt itself is what counts','no','Without checking, wrong answers can be practiced too, and the errors tell agents nothing.'],
+   ['a2','They check their answers and retry the ones they missed','ok','Feedback turns errors into information about what to study next, and the retry is one more retrieval.'],
+   ['a3','They reread the whole text, even when they got it all right','no','After a correct recall, another attempt later helps more than rereading it again.']]}
+];
+/* ================= State ================= */
+let S;
+function fresh(){return{step:0,q1:null,q1Done:false,pick:{},pickDone:false,memo:'',sent:false}}
+const STEP_NAMES=['Email','The pilot','Design the routine','Reply'];
+
+/* ================= Screen ================= */
+const scr=$('screen');
+function render(){
+  let st=S.step,dots=STEP_NAMES.map((_,i)=>`<i class="${i<=st?'on':''}"></i>`).join('');
+  let body={0:emailView,1:pilotView,2:routineView,3:replyView,4:doneView}[st]();
+  let keep=$('area')?$('area').scrollTop:0,same=S._last===st;S._last=st;
+  let apps=['Mail'].concat(st>=1?['Northline Academy']:[]);
+  scr.innerHTML=`<div class="osbar"><b>Focus Room</b><span>${st===0?'Case study · New message':st<4?`Case study · Step ${st} of 3 · ${STEP_NAMES[st]}`:'Case study · Done'}</span><span class="sp"></span><span class="steps" aria-hidden="true">${dots}</span></div>
+   <div class="area" id="area" tabindex="-1">${body}</div>
+   <div class="taskbar"><span class="small">Study computer</span><span class="small">· Open apps: ${apps.join(', ')}</span></div>`;
+  if(same)$('area').scrollTop=keep;else $('area').scrollTop=0;
+  bind();updateGlue();requestAnimationFrame(()=>requestAnimationFrame(()=>scr.querySelectorAll('.bar[data-h]').forEach(b=>b.style.height=b.dataset.h+'%')))}
+function emailView(){return `<div class="mail"><div class="mh"><b>From:</b> Dana Ruiz, Learning Design Lead<br><b>Subject:</b> Rereading wins?</div><div class="mb">
+  <p>Hi,</p><p>We ran a small pilot. New agents studied the pricing text for the same 20 minutes, split into two groups at random. <b>Group A</b> reread the text. <b>Group B</b> closed it, answered recall questions and checked their answers.</p>
+  <p>On a test at the end of the session, Group A scored higher. My manager says: <i>“Rereading wins. Drop the questions.”</i> Do you agree?</p><p>Dana</p></div></div>
+  <div class="row"><button class="btn pri" data-a="go1">Open the results</button></div>`}
+function bars(week){const g=(lbl,d,show)=>`<div class="bg"><div class="bb">${show?`<div class="bar a" data-h="${d.a}" style="height:0"><span>${d.a}%</span></div><div class="bar b" data-h="${d.b}" style="height:0"><span>${d.b}%</span></div>`:`<div class="nt">Not tested yet</div>`}</div><div class="bl">${lbl}</div></div>`;
+  return `<div class="chart" role="img" aria-label="Test scores. Right after the session: Group A ${RES.now.a}%, Group B ${RES.now.b}%. ${week?`One week later: Group A ${RES.week.a}%, Group B ${RES.week.b}%.`:'One week later: not tested yet.'}">${g('Right after the session',RES.now,true)}${g('One week later',RES.week,week)}</div><div class="lg"><span><i class="a"></i>A · reread</span><span><i class="b"></i>B · recalled and checked</span></div>`}
+function radios(name,opts,cur,done){return `<fieldset style="border:0;padding:0;margin:0"><legend class="sr">Choose one answer</legend>${opts.map(o=>`<label class="opt card">
+ <input type="radio" name="${name}" value="${o[0]}" ${cur===o[0]?'checked':''} ${done?'disabled':''}> ${esc(o[1])}</label>`).join('')}</fieldset>`}
+function pilotView(){let right;
+  if(S.q1Done){let o=Q1.find(x=>x[0]===S.q1);right=`<div class="fb ${o[2]}">${esc(o[3])}</div><div class="fb info">Dana ran the same test a week later. <b>The result flipped.</b> Rereading kept the text easy to reach right after study. Recalling was harder that day, but it slowed forgetting. Judged only by the first test, the team would have picked the weaker strategy.</div><div class="row"><button class="btn pri" data-a="go2">Continue: design the routine</button></div>`}
+  else right=`<p><b>Before agreeing, what would you need to know?</b></p>${radios('q1',Q1,S.q1,false)}<div class="row"><button class="btn pri" data-a="q1Check" ${S.q1?'':'disabled'}>Check</button></div>`;
+  return `<div class="k">Step 1</div><div class="h">Same text, same time, groups chosen at random. Who learned more?</div><div class="two"><div>${bars(S.q1Done)}</div><div>${right}</div></div>`}
+function routineView(){let all=ROWS.every(r=>S.pick[r.id]);
+  let rows=ROWS.map(r=>{let v=S.pick[r.id];
+    if(S.pickDone){let o=r.o.find(x=>x[0]===v);return `<div class="rr ${o[2]}"><div class="rt">${r.t}</div><div class="rc"><b>${esc(o[1])}.</b> ${esc(o[3])}</div></div>`}
+    return `<div class="rr"><div class="rt">${r.t}</div><div class="seg" role="group" aria-label="${r.t}">${r.o.map(o=>`<button data-a="pick" data-id="${r.id}" data-v="${o[0]}" aria-pressed="${v===o[0]}">${esc(o[1])}</button>`).join('')}</div></div>`}).join('');
+  let ok=S.pickDone&&ROWS.every(r=>r.o.find(x=>x[0]===S.pick[r.id])[2]==='ok');
+  return `<div class="k">Step 2</div><div class="h">Dana keeps the questions. Help her design the routine for new agents.</div>${rows}
+   ${S.pickDone?`<div class="row">${ok?'':'<button class="btn" data-a="pickRetry">Change my choices</button>'}<button class="btn pri" data-a="go3">Continue: reply to Dana</button></div>`:`<div class="row"><button class="btn pri" data-a="pickCheck" ${all?'':'disabled'}>Check my routine</button>${all?'':'<span class="small">Choose one option in each row.</span>'}</div>`}`}
+function replyView(){let ok=S.memo.trim().length>10;
+  return `<div class="k">Step 3</div><div class="h">Reply to Dana.</div><div class="mail" style="max-width:none"><div class="mh"><b>To:</b> Dana Ruiz<br><b>Subject:</b> Re: Rereading wins?</div><div class="mb">
+   <label for="mMemo"><b>In one or two sentences:</b> what would you tell her manager about dropping the questions?</label><textarea id="mMemo" data-m="memo">${esc(S.memo)}</textarea></div></div>
+   <div class="row"><button class="btn pri" data-a="send" ${ok?'':'disabled'} id="sendBtn">Send reply</button></div>`}
+function doneView(){return `<div class="two"><div><div class="mail"><div class="mh"><b>From:</b> Dana Ruiz<br><b>Subject:</b> Re: Re: Rereading wins?</div><div class="mb"><p>Thanks! The questions stay. Agents will recall after the worked example and again days later, price new requests from memory, and check every answer.</p><p>Dana</p></div></div>
+   <div class="row"><button class="btn" data-a="copy">Copy my reply</button><button class="btn" data-a="dl">Download (.txt)</button><button class="btn" data-a="restart">Start again</button></div><div id="copyMsg" class="small" role="status"></div></div>
+   <div class="card"><div class="k">What this case shows</div><ul style="margin:6px 0 0;padding-left:20px"><li>A test right after study can favor rereading. The benefit of recalling shows up later.</li><li>Recall works best after initial understanding, spread over time, in the form the knowledge will be used.</li><li>Checking answers turns errors into information about what to study next.</li></ul>
+   <p class="small" style="margin-top:8px">Credits: room model “workroom/study/room” by MrdT, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adapted for this activity.</p></div></div>`}
+function memoText(){return `Re: Rereading wins?\n\n${S.memo}\n\nMy routine: ${ROWS.map(r=>`${r.t} ${(r.o.find(o=>o[0]===S.pick[r.id])||['','—'])[1]}`).join(' | ')}\n`}
+
+function bind(){
+  scr.querySelectorAll('input[name=q1]').forEach(e=>e.onchange=()=>{S.q1=e.value;render()});
+  scr.querySelectorAll('[data-m]').forEach(t=>t.oninput=()=>{S.memo=t.value;$('sendBtn').disabled=S.memo.trim().length<=10})}
+scr.addEventListener('click',e=>{
+  let b=e.target.closest('[data-a]');if(!b||b.disabled)return;let a=b.dataset.a;
+  switch(a){
+   case 'go1':S.step=1;setEnlarged(true);say('Step 1 of 3. The pilot results.');break;
+   case 'q1Check':S.q1Done=true;say(`Feedback shown. One week later: Group A ${RES.week.a}%, Group B ${RES.week.b}%.`);break;
+   case 'go2':S.step=2;say('Step 2 of 3. Design the routine.');break;
+   case 'pick':S.pick[b.dataset.id]=b.dataset.v;break;
+   case 'pickCheck':S.pickDone=true;say('Feedback is shown in each row.');break;
+   case 'pickRetry':S.pickDone=false;break;
+   case 'go3':S.step=3;say('Step 3 of 3. Reply to Dana.');break;
+   case 'send':S.sent=true;S.step=4;say('Reply sent. Dana answered.');break;
+   case 'copy':(navigator.clipboard?navigator.clipboard.writeText(memoText()):Promise.reject()).then(()=>{$('copyMsg').textContent='Copied.'}).catch(()=>{$('copyMsg').textContent='Copy was blocked. Use the download instead.'});return;
+   case 'dl':{let u=URL.createObjectURL(new Blob([memoText()],{type:'text/plain'})),l=document.createElement('a');l.href=u;l.download='reply-to-dana.txt';document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);return}
+   case 'restart':restart();return}
+  render();
+  if(a.startsWith('go')||a==='send')$('area').focus();
+  else if(a==='pick'){let nb=scr.querySelector(`[data-a=pick][data-id=${b.dataset.id}][data-v=${b.dataset.v}]`);nb&&nb.focus()}});
+
+/* ================= 3D room (backdrop only) ================= */
+const stage=$('stage'),cv=$('world'),wrap=$('wrap');
+const DESK_Y=37.13,SCREEN={x:104.2,y0:43.35,y1:54.45,z0:-137.0,z1:-116.0};
+let renderer,scene,camera,enlarged=false,ready3d=false,flat=false;
+function init3D(){if(!window.THREE)return false;
+  try{renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true})}catch(e){return false}if(!renderer.getContext())return false;
+  renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+  scene=new THREE.Scene();scene.background=new THREE.Color(0xe7eef2);camera=new THREE.PerspectiveCamera(42,1,.5,4000);
+  scene.add(new THREE.HemisphereLight(0xffffff,0xb9a58c,.95));let sun=new THREE.DirectionalLight(0xfff3e2,.75);sun.position.set(220,260,-60);scene.add(sun);
+  let fill=new THREE.PointLight(0xfff4e6,.45,260);fill.position.set(70,90,-110);scene.add(fill);
+  /* the camera looks at the monitor from the chair */
+  camera.position.set(SCREEN.x-30,48.6,-125.6);camera.lookAt(SCREEN.x,47.6,-125.6);
+  resize();new ResizeObserver(resize).observe(stage);return true}
+function loadRoom(){let l=new THREE.GLTFLoader();if(window.MeshoptDecoder)l.setMeshoptDecoder(MeshoptDecoder);
+  l.load('room.glb',g=>{let room=g.scene;scene.add(room);room.updateMatrixWorld(true);let silver=null;
+    room.traverse(o=>{if(!o.isMesh)return;let b=new THREE.Box3().setFromObject(o);
+      if(!silver&&o.material&&o.material.color&&o.material.color.getHex()===0xb8b8b8&&b.min.x>102&&b.max.x<109.5)silver=o.material;
+      if(b.min.x>=92.3&&b.min.y>=36.9&&b.min.z>=-143.8&&b.max.x<=98.4&&b.max.y<=37.8&&b.max.z<=-140.1)o.visible=false});
+    let cover=new THREE.Mesh(new THREE.PlaneGeometry(2.2,1.5),silver?silver.clone():new THREE.MeshStandardMaterial({color:0xb8b8b8}));cover.position.set(104.12,41.75,-126.5);cover.rotation.y=-Math.PI/2;scene.add(cover);
+    ready3d=true;$('loading').hidden=true;draw()},
+   x=>{if(x.total)$('prog').value=Math.round(x.loaded/x.total*100)},
+   ()=>goFlat())}
+function resize(){if(!renderer)return;let w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);camera.aspect=w/h;
+  /* keep the whole monitor in view at any aspect ratio */
+  let need=Math.max(12/Math.tan(camera.fov*Math.PI/360),26/(2*Math.tan(camera.fov*Math.PI/360)*camera.aspect));camera.position.x=SCREEN.x-Math.max(30,need);
+  camera.updateProjectionMatrix();draw()}
+function draw(){if(!ready3d)return;renderer.render(scene,camera);updateGlue()}
+/* glue the HTML screen onto the monitor (projective transform) */
+function adj(m){return[m[4]*m[8]-m[5]*m[7],m[2]*m[7]-m[1]*m[8],m[1]*m[5]-m[2]*m[4],m[5]*m[6]-m[3]*m[8],m[0]*m[8]-m[2]*m[6],m[2]*m[3]-m[0]*m[5],m[3]*m[7]-m[4]*m[6],m[1]*m[6]-m[0]*m[7],m[0]*m[4]-m[1]*m[3]]}
+function mm(a,b){let c=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++){let s=0;for(let k=0;k<3;k++)s+=a[3*i+k]*b[3*k+j];c[3*i+j]=s}return c}
+function mv(m,v){return[m[0]*v[0]+m[1]*v[1]+m[2]*v[2],m[3]*v[0]+m[4]*v[1]+m[5]*v[2],m[6]*v[0]+m[7]*v[1]+m[8]*v[2]]}
+function basis(x1,y1,x2,y2,x3,y3,x4,y4){let m=[x1,x2,x3,y1,y2,y3,1,1,1],v=mv(adj(m),[x4,y4,1]);return mm(m,[v[0],0,0,0,v[1],0,0,0,v[2]])}
+function proj2(w,h,d){let t=mm(basis(...d),adj(basis(0,0,w,0,0,h,w,h)));for(let i=0;i<9;i++)t[i]/=t[8];return `matrix3d(${t[0]},${t[3]},0,${t[6]},${t[1]},${t[4]},0,${t[7]},0,0,1,0,${t[2]},${t[5]},0,${t[8]})`}
+function updateGlue(){if(flat)return;
+  let narrow=stage.clientWidth<700,fsOn=stage.classList.contains('fs');
+  if(enlarged||narrow&&S&&S.step>0){wrap.classList.remove('off');wrap.classList.add('enlarged');wrap.style.transform='';stage.classList.toggle('grow',narrow&&!fsOn);return}
+  stage.classList.remove('grow');
+  wrap.classList.remove('enlarged');if(!ready3d){wrap.classList.add('off');return}
+  let w=stage.clientWidth,h=stage.clientHeight,pts=[];
+  for(const p of [[SCREEN.y1,SCREEN.z0],[SCREEN.y1,SCREEN.z1],[SCREEN.y0,SCREEN.z0],[SCREEN.y0,SCREEN.z1]]){let v=new THREE.Vector3(SCREEN.x,p[0],p[1]).project(camera);pts.push((v.x+1)/2*w,(1-v.y)/2*h)}
+  wrap.classList.remove('off');wrap.style.transform=proj2(840,444,pts)}
+function setEnlarged(on){enlarged=on;$('viewBtn').textContent=on?'Show the room':'Enlarge screen';$('viewBtn').setAttribute('aria-pressed',on);updateGlue()}
+$('viewBtn').onclick=()=>setEnlarged(!enlarged);
+$('restartBtn').onclick=()=>{if(S.step===0||confirm('Start the case again? Your answers will be cleared.'))restart()};
+function toggleFS(){let fe=document.fullscreenElement||document.webkitFullscreenElement;if(fe){(document.exitFullscreen||document.webkitExitFullscreen).call(document);return}
+  let req=stage.requestFullscreen||stage.webkitRequestFullscreen;if(!req){window.open(location.href,'_blank');return}
+  try{let p=req.call(stage);if(p&&p.catch)p.catch(()=>window.open(location.href,'_blank'))}catch(e){window.open(location.href,'_blank')}}
+$('fsBtn').onclick=toggleFS;
+function onFS(){let on=!!(document.fullscreenElement||document.webkitFullscreenElement);$('fsBtn').textContent=on?'Exit full screen':'Full screen';stage.classList.toggle('fs',on);if(on&&!enlarged)setEnlarged(true);setTimeout(resize,60)}
+document.addEventListener('fullscreenchange',onFS);document.addEventListener('webkitfullscreenchange',onFS);
+function restart(){S=fresh();setEnlarged(false);render()}
+function goFlat(){flat=true;stage.classList.add('flat');$('loading').hidden=true;cv.hidden=true;wrap.classList.remove('off','enlarged');wrap.style.transform=''}
+
+/* ================= Boot ================= */
+S=fresh();if(REDUCED)$('lab').classList.add('still');
+if(init3D()&&window.THREE.GLTFLoader)loadRoom();else goFlat();
+render();
+</script>
+</body>
+</html>
