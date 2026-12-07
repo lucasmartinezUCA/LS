@@ -160,7 +160,7 @@ html,body{margin:0;padding:0;background:transparent;font-family:"DM Sans",Arial,
 <div class="head">
   <span class="kicker">Interactive 3D Lab · Chapter 6</span>
   <h3>Case study: Rereading Wins?</h3>
-  <p>A pilot suggests that rereading beats recall practice. Look at the results again and help design a better routine.</p>
+  <p>A pilot suggests that rereading beats recall practice. Take a closer look at the results and help design a better routine.</p>
   <p class="note">About 5 minutes. No time limit. Nothing is submitted.</p>
 </div>
 <div class="stage" id="stage">
@@ -180,23 +180,23 @@ const REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').
 /* ================= Content ================= */
 const RES={now:{a:82,b:70},week:{a:41,b:63}};
 const Q1=[
- ['a','How each group does on the same test a week later.','ok','Right. The goal is pricing weeks from now, so the test that matters is the delayed one.'],
+ ['a','How each group does on the same test a week later.','ok','Right. Agents need to price orders weeks from now, so the delayed test is the one that matters.'],
  ['b','Which group enjoyed the session more and felt more confident.','no','Confidence after rereading is usually high, but feeling sure is not evidence of what will last.'],
- ['c','Whether Group B would score higher with ten more questions that day.','no','More questions in the same session would still be judged by a test right after study.']
+ ['c','Whether Group B would score higher with ten more questions that day.','no','Adding questions to the same session would not settle it: the result would still come from a test right after study.']
 ];
 const ROWS=[
- {id:'when',t:'When do agents try to recall?',o:[
-   ['w1','Five quizzes in a row, right after the first explanation','no','Too early and all at once: before they understand the rules, most attempts fail, and repeating them the same day is not spacing.'],
-   ['w2','After the worked example, then again 2 days and 1 week later','ok','First build the understanding, then recall it after growing gaps. That is when retrieval slows forgetting.'],
+ {id:'when',t:'When do agents practice recall?',o:[
+   ['w1','Five quizzes in a row, right after the first explanation','no','Too early and all at once: before they understand the rules, most attempts fail, and repeating them on the same day is not spacing.'],
+   ['w2','After the worked example, then again two days and one week later','ok','First build understanding, then recall it after longer and longer gaps. That is when retrieval slows forgetting.'],
    ['w3','Only once, the day before the final check','no','One attempt right before the check is cramming, not practice spread over time.']]},
  {id:'what',t:'What do they recall?',o:[
-   ['q1','The definition of each pricing rule','no','Definitions stabilize terms, but at the counter agents must price orders. Practice what they will need to do.'],
-   ['q2','New customer requests, priced from memory, naming the rules used','ok','Recalling in the form they will use it supports transfer to new orders, not just to the same questions.'],
+   ['q1','The definition of each pricing rule','no','Definitions stabilize terms, but at the counter, agents must price orders. They should practice what they will need to do.'],
+   ['q2','New customer requests: price each one from memory and name the rules used','ok','Recalling knowledge the way they will use it supports transfer to new orders, not just to the same questions.'],
    ['q3','The right rule, picked from four options','no','Picking from options is recognition: the answer is on the screen. It asks for little reconstruction.']]},
  {id:'after',t:'What happens after each attempt?',o:[
-   ['a1','Nothing: the attempt itself is what counts','no','Without checking, wrong answers can be practiced too, and the errors tell agents nothing.'],
-   ['a2','They check their answers and retry the ones they missed','ok','Feedback turns errors into information about what to study next, and the retry is one more retrieval.'],
-   ['a3','They reread the whole text, even when they got it all right','no','After a correct recall, another attempt later helps more than rereading it again.']]}
+   ['a1','Nothing: the attempt itself is what counts','no','Without checking, agents may practice wrong answers, and their errors teach them nothing.'],
+   ['a2','They check their answers and retry the ones they missed','ok','Feedback turns errors into information about what to study next, and each retry is another chance to retrieve.'],
+   ['a3','They reread the whole text, even when they got it all right','no','After a correct recall, another attempt later helps more than rereading.']]}
 ];
 /* ================= State ================= */
 let S;
@@ -216,7 +216,7 @@ function render(){
   if(same)$('area').scrollTop=keep;else $('area').scrollTop=0;
   bind();updateGlue();requestAnimationFrame(()=>requestAnimationFrame(()=>scr.querySelectorAll('.bar[data-h]').forEach(b=>b.style.height=b.dataset.h+'%')))}
 function emailView(){return `<div class="mail"><div class="mh"><b>From:</b> Dana Ruiz, Learning Design Lead<br><b>Subject:</b> Rereading wins?</div><div class="mb">
-  <p>Hi,</p><p>We ran a small pilot. New agents studied the pricing text for the same 20 minutes, split into two groups at random. <b>Group A</b> reread the text. <b>Group B</b> closed it, answered recall questions and checked their answers.</p>
+  <p>Hi,</p><p>We ran a small pilot. We split new agents into two groups at random, and both studied the pricing text for 20 minutes. <b>Group A</b> reread the text. <b>Group B</b> closed the text, answered recall questions, and checked their answers.</p>
   <p>On a test at the end of the session, Group A scored higher. My manager says: <i>“Rereading wins. Drop the questions.”</i> Do you agree?</p><p>Dana</p></div></div>
   <div class="row"><button class="btn pri" data-a="go1">Open the results</button></div>`}
 function bars(week){const g=(lbl,d,show)=>`<div class="bg"><div class="bb">${show?`<div class="bar a" data-h="${d.a}" style="height:0"><span>${d.a}%</span></div><div class="bar b" data-h="${d.b}" style="height:0"><span>${d.b}%</span></div>`:`<div class="nt">Not tested yet</div>`}</div><div class="bl">${lbl}</div></div>`;
@@ -224,7 +224,7 @@ function bars(week){const g=(lbl,d,show)=>`<div class="bg"><div class="bb">${sho
 function radios(name,opts,cur,done){return `<fieldset style="border:0;padding:0;margin:0"><legend class="sr">Choose one answer</legend>${opts.map(o=>`<label class="opt card">
  <input type="radio" name="${name}" value="${o[0]}" ${cur===o[0]?'checked':''} ${done?'disabled':''}> ${esc(o[1])}</label>`).join('')}</fieldset>`}
 function pilotView(){let right;
-  if(S.q1Done){let o=Q1.find(x=>x[0]===S.q1);right=`<div class="fb ${o[2]}">${esc(o[3])}</div><div class="fb info">Dana ran the same test a week later. <b>The result flipped.</b> Rereading kept the text easy to reach right after study. Recalling was harder that day, but it slowed forgetting. Judged only by the first test, the team would have picked the weaker strategy.</div><div class="row"><button class="btn pri" data-a="go2">Continue: design the routine</button></div>`}
+  if(S.q1Done){let o=Q1.find(x=>x[0]===S.q1);right=`<div class="fb ${o[2]}">${esc(o[3])}</div><div class="fb info">Dana ran the same test a week later. <b>The result flipped.</b> Rereading kept the material fresh right after study. Recalling was harder that day, but it slowed forgetting. If the team had looked only at the first test, it would have picked the weaker strategy.</div><div class="row"><button class="btn pri" data-a="go2">Continue: design the routine</button></div>`}
   else right=`<p><b>Before agreeing, what would you need to know?</b></p>${radios('q1',Q1,S.q1,false)}<div class="row"><button class="btn pri" data-a="q1Check" ${S.q1?'':'disabled'}>Check</button></div>`;
   return `<div class="k">Step 1</div><div class="h">Same text, same time, groups chosen at random. Who learned more?</div><div class="two"><div>${bars(S.q1Done)}</div><div>${right}</div></div>`}
 function routineView(){let all=ROWS.every(r=>S.pick[r.id]);
@@ -238,9 +238,9 @@ function replyView(){let ok=S.memo.trim().length>10;
   return `<div class="k">Step 3</div><div class="h">Reply to Dana.</div><div class="mail" style="max-width:none"><div class="mh"><b>To:</b> Dana Ruiz<br><b>Subject:</b> Re: Rereading wins?</div><div class="mb">
    <label for="mMemo"><b>In one or two sentences:</b> what would you tell her manager about dropping the questions?</label><textarea id="mMemo" data-m="memo">${esc(S.memo)}</textarea></div></div>
    <div class="row"><button class="btn pri" data-a="send" ${ok?'':'disabled'} id="sendBtn">Send reply</button></div>`}
-function doneView(){return `<div class="two"><div><div class="mail"><div class="mh"><b>From:</b> Dana Ruiz<br><b>Subject:</b> Re: Re: Rereading wins?</div><div class="mb"><p>Thanks! The questions stay. Agents will recall after the worked example and again days later, price new requests from memory, and check every answer.</p><p>Dana</p></div></div>
+function doneView(){return `<div class="two"><div><div class="mail"><div class="mh"><b>From:</b> Dana Ruiz<br><b>Subject:</b> Re: Re: Rereading wins?</div><div class="mb"><p>Thanks! The questions stay. Agents will practice recall after the worked example and again a few days later, price new requests from memory, and check every answer.</p><p>Dana</p></div></div>
    <div class="row"><button class="btn" data-a="copy">Copy my reply</button><button class="btn" data-a="dl">Download (.txt)</button><button class="btn" data-a="restart">Start again</button></div><div id="copyMsg" class="small" role="status"></div></div>
-   <div class="card"><div class="k">What this case shows</div><ul style="margin:6px 0 0;padding-left:20px"><li>A test right after study can favor rereading. The benefit of recalling shows up later.</li><li>Recall works best after initial understanding, spread over time, in the form the knowledge will be used.</li><li>Checking answers turns errors into information about what to study next.</li></ul>
+   <div class="card"><div class="k">What this case shows</div><ul style="margin:6px 0 0;padding-left:20px"><li>A test right after study can favor rereading. The benefits of retrieval show up later.</li><li>Retrieval works best after initial understanding, when it is spread over time and matches the way the knowledge will be used.</li><li>Checking answers turns errors into information about what to study next.</li></ul>
    <p class="small" style="margin-top:8px">Credits: room model “workroom/study/room” by MrdT, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>, adapted for this activity.</p></div></div>`}
 function memoText(){return `Re: Rereading wins?\n\n${S.memo}\n\nMy routine: ${ROWS.map(r=>`${r.t} ${(r.o.find(o=>o[0]===S.pick[r.id])||['','—'])[1]}`).join(' | ')}\n`}
 
